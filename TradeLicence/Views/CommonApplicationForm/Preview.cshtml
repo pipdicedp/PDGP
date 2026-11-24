@@ -17,7 +17,8 @@
 <div class="caf-wrapper"
      id="cafPreviewPage"
      data-just-submitted="@(Model.JustSubmitted ? "true" : "false")"
-     data-dashboard-url="@Url.Action("Index", "Dashboard")">
+     data-dashboard-url="@Url.Action("Index", "Dashboard")"
+     data-status-url="@Url.Action("TrackStatus")">
 
     <div class="caf-header">
         <h2>Common Application Form</h2>
@@ -49,11 +50,17 @@
                  SavedSteps = Model.SavedSteps
              }" />
 
+    @if (Model.ApplicantStatus != null)
+    {
+        <partial name="_CafApplicantStatus" model="Model.ApplicantStatus" />
+    }
+
     @if (Model.IsSubmitted)
     {
         <div class="alert alert-info caf-alert">
             <strong>Application submitted.</strong>
             This is a read-only copy of what you submitted. It can no longer be edited.
+            <a class="caf-pv-missing-link" href="@Url.Action("TrackStatus")">Track your application status &raquo;</a>
         </div>
     }
     else if (!Model.IsComplete)
@@ -85,12 +92,32 @@
                href="@Url.Action("Index", "Dashboard")">
                 Back to Dashboard
             </a>
+
+            <a class="btn btn-outline-primary"
+               href="@(Url.Action("DownloadAcknowledgement"))">
+                Download Acknowledgement
+            </a>
+
+            <a class="btn btn-outline-primary"
+               href="@(Url.Action("DownloadPdf"))">
+                Download PDF
+            </a>
         }
         else
         {
             <a class="btn btn-secondary"
                href="@(Url.Action("Step", new { step = CafFormMetadata.MaxStep }))">
                 Back
+            </a>
+
+            <a class="btn btn-outline-primary"
+               href="@(Url.Action("DownloadAcknowledgement"))">
+                Download Acknowledgement
+            </a>
+
+            <a class="btn btn-outline-primary"
+               href="@(Url.Action("DownloadPdf"))">
+                Download PDF
             </a>
 
             <form method="post"

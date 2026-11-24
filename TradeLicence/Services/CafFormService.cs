@@ -206,6 +206,91 @@ namespace TradeLicence.Services
             finally { CloseIfWeOpenedIt(conn, opened); }
         }
 
+
+        public async Task<CafPreviewViewModel> LoadPreviewAsync(long loginId)
+        {
+            var status = await GetStatusAsync(loginId);
+            var steps = TradeLicence.Helpers.CafFormMetadata.Steps;
+
+            var vm = new CafPreviewViewModel
+            {
+                AllSteps = steps,
+                BasicDetailsExist = await BasicDetailsExistAsync(loginId),
+                IsSubmitted = !string.IsNullOrEmpty(status) && status != "P"
+            };
+            vm.AllowEdit = !vm.IsSubmitted;
+
+            // One query for all document sizes (DATALENGTH only — the file bytes are never loaded for the preview).
+            var documentSizes = steps.Any(s => s.Documents.Count > 0)
+                ? await GetDocumentSizesAsync(loginId)
+                : new Dictionary<string, long>();
+
+            foreach (var step in steps)
+            {
+                var section = new CafPreviewSectionVm { Step = step };
+
+                if (step.Documents.Count > 0)
+                {
+                    // The documents step has no Fields to read back — show each document slot instead.
+                    // It counts as "complete" once every Required document is on file (none are required
+                    // by default, so an applicant may submit without uploading anything).
+                    foreach (var doc in step.Documents)
+                    {
+                        section.Documents.Add(new CafDocumentVm
+                        {
+                            Def = doc,
+                            SizeBytes = documentSizes.TryGetValue(doc.Column, out var len) ? len : null
+                        });
+                    }
+                    section.HasRow = section.Documents.All(d => !d.Def.Required || d.HasFile);
+                }
+                else
+                {
+                    section.Values = await LoadMainRowAsync(step, loginId);
+                    section.HasRow = section.Values.Count > 0;
+                }
+
+                foreach (var sub in step.SubTables)
+                {
+                    section.SubTables.Add(new CafSubTableVm
+                    {
+                        Def = sub,
+                        Rows = await GetSubRowsAsync(sub, loginId)
+                    });
+                }
+
+                vm.Sections.Add(section);
+            }
+
+            return vm;
+        }
+
+        public async Task<HashSet<int>> GetSavedStepNumbersAsync(IEnumerable<CafStepDef> steps, long loginId)
+        {
+            var saved = new HashSet<int>();
+            var stepList = steps.ToList();
+            if (stepList.Count == 0) return saved;
+
+            // One round trip: "SELECT 1 WHERE EXISTS (...) UNION ALL SELECT 2 WHERE EXISTS (...) ..."
+            // Table names come from CafFormMetadata (constants), never from user input.
+            var selects = stepList.Select(s =>
+                $"SELECT {s.Number} AS [StepNo] WHERE EXISTS (SELECT 1 FROM dbo.[{s.TableName}] WHERE [loginid] = @loginid)");
+
+            var (conn, opened) = await GetOpenConnectionAsync();
+            try
+            {
+                using var cmd = new SqlCommand(string.Join(" UNION ALL ", selects), conn);
+                cmd.Parameters.Add(LoginIdParam(loginId));
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                    saved.Add(Convert.ToInt32(reader[0]));
+            }
+            finally { CloseIfWeOpenedIt(conn, opened); }
+
+            return saved;
+        }
+
         public async Task<Dictionary<string, string?>> LoadMainRowAsync(CafStepDef step, long loginId)
         {
             var result = new Dictionary<string, string?>();
@@ -436,6 +521,20 @@ namespace TradeLicence.Services
             }
             finally { CloseIfWeOpenedIt(conn, opened); }
         }
+        public async Task<string?> GetStatusAsync(long loginId)
+        {
+            var (conn, opened) = await GetOpenConnectionAsync();
+            try
+            {
+                using var cmd = new SqlCommand("SELECT [statuss] FROM dbo.caf_basic_details WHERE [loginid] = @loginid", conn);
+                cmd.Parameters.Add(LoginIdParam(loginId));
+
+                var result = await cmd.ExecuteScalarAsync();
+                if (result == null || result == DBNull.Value) return null;
+                return result.ToString()?.Trim();
+            }
+            finally { CloseIfWeOpenedIt(conn, opened); }
+        }
 
         public async Task<byte[]?> GetDocumentAsync(long loginId, string column)
         {
@@ -453,16 +552,34 @@ namespace TradeLicence.Services
             finally { CloseIfWeOpenedIt(conn, opened); }
         }
 
-        public async Task MarkSubmittedAsync(long loginId)
+        public async Task<bool> MarkSubmittedAsync(long loginId)
+        {
+            var (conn, opened) = await GetOpenConnectionAsync();
+            try
+            {
+                // statuss: 'P' (pending) is set on the first save of Step 1. Only a still-pending
+                // application can be submitted — a second call affects 0 rows and returns false.
+                using var cmd = new SqlCommand(
+                    "UPDATE dbo.caf_basic_details SET [statuss] = 'S', [appliedon] = COALESCE([appliedon], GETDATE()) " +
+                    "WHERE [loginid] = @loginid AND ([statuss] IS NULL OR [statuss] = 'P')",
+                    conn);
+                cmd.Parameters.Add(LoginIdParam(loginId));
+                var affected = await cmd.ExecuteNonQueryAsync();
+                return
+                    affected > 0;
+            }
+            finally { CloseIfWeOpenedIt(conn, opened); }
+        }
+
+        public async Task<bool> ReturnToApplicantAsync(long loginId)
         {
             var (conn, opened) = await GetOpenConnectionAsync();
             try
             {
                 using var cmd = new SqlCommand(
-                    "UPDATE dbo.caf_basic_details SET [statuss] = 'S', [appliedon] = COALESCE([appliedon], GETDATE()) WHERE [loginid] = @loginid",
-                    conn);
+                    "UPDATE dbo.caf_basic_details SET [statuss] = 'P' WHERE [loginid] = @loginid AND [statuss] = 'S'", conn);
                 cmd.Parameters.Add(LoginIdParam(loginId));
-                await cmd.ExecuteNonQueryAsync();
+                return await cmd.ExecuteNonQueryAsync() > 0;
             }
             finally { CloseIfWeOpenedIt(conn, opened); }
         }
@@ -512,51 +629,6 @@ namespace TradeLicence.Services
             return summaries;
         }
 
-        public async Task<CafPreviewViewModel> LoadPreviewAsync(long loginId)
-        {
-            var vm = new CafPreviewViewModel
-            {
-                AllSteps = CafFormMetadata.Steps,
-                BasicDetailsExist = await BasicDetailsExistAsync(loginId),
-                AllowEdit = true,
-                Collapsible = false
-            };
-
-            var docSizes = await GetDocumentSizesAsync(loginId);
-
-            foreach (var step in CafFormMetadata.Steps)
-            {
-                var section = new CafPreviewSection { Step = step };
-
-                if (step.Key == "documents")
-                {
-                    // The documents step has no main-row columns; it counts as saved once a file exists.
-                    section.HasRow = docSizes.Count > 0;
-                }
-                else
-                {
-                    section.Values = await LoadMainRowAsync(step, loginId);
-                    section.HasRow = section.Values.Count > 0;
-
-                    foreach (var sub in step.SubTables)
-                    {
-                        section.SubTables.Add(new CafSubTableVm
-                        {
-                            Def = sub,
-                            Rows = await GetSubRowsAsync(sub, loginId)
-                        });
-                    }
-                }
-
-                vm.Sections.Add(section);
-                if (section.HasRow) vm.SavedSteps.Add(step.Number);
-            }
-
-            vm.IsComplete = vm.Sections.Count > 0 && vm.Sections.All(s => s.HasRow);
-            vm.IsSubmitted = await IsSubmittedAsync(loginId);
-
-            return vm;
-        }
 
         private async Task<bool> IsSubmittedAsync(long loginId)
         {

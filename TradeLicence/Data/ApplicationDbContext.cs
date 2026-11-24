@@ -39,6 +39,10 @@ namespace TradeLicence.Data
 
         // ---------------- CAF forwarded to a department (Industry officer -> receiving department) ----------------
         public DbSet<CafDepartmentApplication> CafDepartmentApplications { get; set; } = null!;
+        public DbSet<CafIndustryReview> CafIndustryReviews { get; set; } = null!;
+
+        // ---------------- Fire NOC / Fire Safety Clearance (deptcode 9, serviceid 1017) ----------------
+        public DbSet<FireClearanceApplication> FireClearanceApplications { get; set; } = null!;
 
         // ---------------- Name Availability of Societies / Firms ----------------
         // Two separate tables: dbo.SocietyNameAvailabilities and dbo.FirmNameAvailabilities.
@@ -163,7 +167,7 @@ namespace TradeLicence.Data
                       .HasForeignKey(e => e.ApplicationId)
                       .OnDelete(DeleteBehavior.Cascade);
 
-                // Restrict (not SetNull/Cascade) � an Officer with history
+                // Restrict (not SetNull/Cascade) ù an Officer with history
                 // rows can't be deleted outright, which is the right call
                 // for an audit trail. Officer.IsLocked is how you retire
                 // an officer account instead.
@@ -232,7 +236,7 @@ namespace TradeLicence.Data
                       .HasForeignKey(e => e.ApplicationId)
                       .OnDelete(DeleteBehavior.Cascade);
 
-                // Restrict, same reasoning as ApplicationWorkflowHistory —
+                // Restrict, same reasoning as ApplicationWorkflowHistory ΓÇö
                 // an officer who's uploaded a file shouldn't be deletable
                 // outright; ToggleOfficerStatus (Inactive) is the fallback.
                 entity.HasOne(e => e.UploadedByOfficer)
@@ -249,7 +253,7 @@ namespace TradeLicence.Data
                       .HasForeignKey(e => e.UserId)
                       .OnDelete(DeleteBehavior.SetNull);
 
-                // Officer workflow routing � nullable FK, so deleting an
+                // Officer workflow routing ù nullable FK, so deleting an
                 // Officer account never blocks (it just un-assigns the
                 // application, leaving it visible to the rest of that stage).
                 entity.HasOne<Officer>()
@@ -279,7 +283,7 @@ namespace TradeLicence.Data
             });
 
             // ---------------- Shared Workflow Engine tables ----------------
-            // ApplicationId is a SOFT reference here (no FK) — it points at a
+            // ApplicationId is a SOFT reference here (no FK) ΓÇö it points at a
             // different physical table depending on ServiceType (Water,
             // Electricity, ...), so a single FK constraint isn't possible.
             // ServiceType + ApplicationId together identify the application.
@@ -291,7 +295,7 @@ namespace TradeLicence.Data
                 entity.HasIndex(e => new { e.ServiceType, e.ApplicationId });
 
                 // Officers IS genuinely shared across every service, so this
-                // FK is real (same reasoning as ApplicationWorkflowHistory —
+                // FK is real (same reasoning as ApplicationWorkflowHistory ΓÇö
                 // Restrict, not Cascade/SetNull: an officer with history rows
                 // can't be deleted outright; Officer.IsLocked is the fallback).
                 entity.HasOne(e => e.FromOfficer)
@@ -310,7 +314,7 @@ namespace TradeLicence.Data
                 entity.ToTable("WorkflowSupportingDocuments");
                 entity.HasKey(e => e.WorkflowSupportingDocumentId);
 
-                // One file per (ServiceType, ApplicationId, Stage) — same
+                // One file per (ServiceType, ApplicationId, Stage) ΓÇö same
                 // "one row per key" idea as OfficerSupportingDocument's
                 // (ApplicationId, Stage) index, with ServiceType added since
                 // this table is shared across services.
@@ -336,7 +340,7 @@ namespace TradeLicence.Data
             });
 
             // ---------------- CAF forwarded to a department ----------------
-            // One row per (CAF, department) — a CAF is forwarded to a department at most once.
+            // One row per (CAF, department) ΓÇö a CAF is forwarded to a department at most once.
             modelBuilder.Entity<CafDepartmentApplication>(entity =>
             {
                 entity.ToTable("CafDepartmentApplications");
@@ -406,6 +410,35 @@ namespace TradeLicence.Data
                 entity.Property(e => e.IsActive).HasColumnName("IsActive");
             });
 
+            // ---------------- Fire NOC / Fire Safety Clearance ----------------
+            // Legacy lower-case columns; one row per citizen (loginid).
+            modelBuilder.Entity<FireClearanceApplication>(entity =>
+            {
+                entity.ToTable("FireClearanceApplications");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.LoginId).HasColumnName("loginid");
+                entity.Property(e => e.UserId).HasColumnName("userid");
+                entity.Property(e => e.ApplicationCode).HasColumnName("appcode");
+                entity.Property(e => e.Name).HasColumnName("name");
+                entity.Property(e => e.MobileNo).HasColumnName("mobileno");
+                entity.Property(e => e.DistCode).HasColumnName("distcode");
+                entity.Property(e => e.ServiceId).HasColumnName("serviceid");
+                entity.Property(e => e.ServiceDes).HasColumnName("servicedes");
+                entity.Property(e => e.DeptCode).HasColumnName("deptcode");
+                entity.Property(e => e.Status).HasColumnName("status");
+                entity.Property(e => e.CurrentStage).HasColumnName("currentstage");
+                entity.Property(e => e.AssignedOfficerId).HasColumnName("assignedofficerid");
+                entity.Property(e => e.PaymentStatus).HasColumnName("paymentstatus");
+                entity.Property(e => e.OfficerRemarks).HasColumnName("officerremarks");
+                entity.Property(e => e.ModifiedDate).HasColumnName("modifieddate");
+                entity.Property(e => e.SubmittedDate).HasColumnName("submitteddate");
+                entity.HasIndex(e => e.LoginId).IsUnique();
+                entity.HasOne<Officer>()
+                      .WithMany()
+                      .HasForeignKey(e => e.AssignedOfficerId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
+
             // ---------------- Name Availability of Societies / Firms ----------------
             // Shared columns come from NameAvailabilityBase; each concrete type gets
             // its own table. Column names match Database/NameAvailability_Tables.sql.
@@ -426,6 +459,11 @@ namespace TradeLicence.Data
                 entity.Property(e => e.IdentityProofPath).HasColumnName("IdentityProofPath");
                 entity.Property(e => e.SignatureProofPath).HasColumnName("SignatureProofPath");
                 entity.Property(e => e.NocPath).HasColumnName("NocPath");
+                entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(20);
+                entity.Property(e => e.ApprovedName).HasColumnName("ApprovedName").HasMaxLength(200);
+                entity.Property(e => e.AdminRemarks).HasColumnName("AdminRemarks").HasMaxLength(500);
+                entity.Property(e => e.ApprovedBy).HasColumnName("ApprovedBy").HasMaxLength(100);
+                entity.Property(e => e.ApprovedOn).HasColumnName("ApprovedOn");
             });
 
             modelBuilder.Entity<FirmNameAvailability>(entity =>
@@ -445,6 +483,11 @@ namespace TradeLicence.Data
                 entity.Property(e => e.IdentityProofPath).HasColumnName("IdentityProofPath");
                 entity.Property(e => e.SignatureProofPath).HasColumnName("SignatureProofPath");
                 entity.Property(e => e.NocPath).HasColumnName("NocPath");
+                entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(20);
+                entity.Property(e => e.ApprovedName).HasColumnName("ApprovedName").HasMaxLength(200);
+                entity.Property(e => e.AdminRemarks).HasColumnName("AdminRemarks").HasMaxLength(500);
+                entity.Property(e => e.ApprovedBy).HasColumnName("ApprovedBy").HasMaxLength(100);
+                entity.Property(e => e.ApprovedOn).HasColumnName("ApprovedOn");
             });
         }
     }

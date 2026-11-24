@@ -60,18 +60,19 @@
                 <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
             </div>
 
-            <div class="dashboard-card dashboard-accent-5" data-name="labor department" data-category="registration">
+
+            <div class="dashboard-card dashboard-accent-5" data-name="firms registration" data-category="registration">
                 <div class="card-icon">👷</div>
-                <h4>Labor Department</h4>
-                <p>Apply for New Trade Licence and Track Application Status</p>
-                <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
+                <h4>Registration of Firms</h4>
+                <p>Apply for New Firms Registration and Track Application Status</p>
+                <a asp-controller="FirmRegistration" asp-action="MyApplications" class="dashboard-btn">New Application</a>
             </div>
 
-            <div class="dashboard-card dashboard-accent-1" data-name="registration department" data-category="registration">
+            <div class="dashboard-card dashboard-accent-1" data-name="society registration" data-category="registration">
                 <div class="card-icon">📝</div>
-                <h4>Registration Department</h4>
-                <p>Apply for New Trade Licence and Track Application Status</p>
-                <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
+                <h4>Registration / Renewal of Society under the Societies Registration Act 1860</h4>
+                <p>Apply for New Society Registration / Renewal and Track Application Status</p>
+                <a asp-controller="SocietyRegistration" asp-action="MyApplications" class="dashboard-btn">New Application</a>
             </div>
 
             <div class="dashboard-card dashboard-accent-2" data-name="survey department" data-category="other">
@@ -81,15 +82,11 @@
                 <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
             </div>
 
-            <div class="dashboard-card dashboard-accent-3" data-name="fire service" data-category="other">
+            <div class="dashboard-card dashboard-accent-3" data-name="fire noc" data-category="other">
                 <div class="card-icon">🚒</div>
-                <h4>Fire Service</h4>
-                <p>Apply for Fire Service Approval and Track Application Status</p>
-
-                <a href="https://eodb.py.gov.in/Sector/FireAgencyLicense"
-                   class="dashboard-btn">
-                    New Application
-                </a>
+                <h4>Fire NOC / Fire Safety Clearance</h4>
+                <p>Apply for a Fire NOC (Fire Safety Clearance) and Track Application Status</p>
+                <a asp-controller="FireClearance" asp-action="Index" class="dashboard-btn">New Application</a>
             </div>
 
             <div class="dashboard-card dashboard-accent-3" data-name="society clearance" data-category="other">

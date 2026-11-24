@@ -9,6 +9,24 @@ namespace TradeLicence.Interfaces
         /// <summary>True once the applicant has saved Step 1 at least once.</summary>
         Task<bool> BasicDetailsExistAsync(long loginId);
 
+        /// <summary>
+        /// Step numbers whose main row has been saved for this applicant — one batched query, used for the
+        /// stepper's green ticks and for "resume where you left off".
+        /// </summary>
+        Task<HashSet<int>> GetSavedStepNumbersAsync(IEnumerable<CafStepDef> steps, long loginId);
+
+        /// <summary>
+        /// Submitted CAFs (caf_basic_details.statuss = 'S') as dashboard lines. Pass loginIds to fetch only those.
+        /// Read-only helper for the officer dashboards — no new table.
+        /// </summary>
+        Task<List<CafSubmittedSummary>> GetSubmittedSummariesAsync(IEnumerable<long>? loginIds = null);
+
+        /// <summary>
+        /// Everything the Application Preview shows, for ANY applicant's CAF (the citizen's own preview and
+        /// the officers' read-only view share this). Uses only the existing tables.
+        /// </summary>
+        Task<CafPreviewViewModel> LoadPreviewAsync(long loginId);
+
         /// <summary>Current values for every column of step.TableName for this applicant (empty dictionary if the row doesn't exist yet).</summary>
         Task<Dictionary<string, string?>> LoadMainRowAsync(CafStepDef step, long loginId);
 
@@ -33,16 +51,20 @@ namespace TradeLicence.Interfaces
         /// <summary>The stored bytes of one document, or null if none was uploaded.</summary>
         Task<byte[]?> GetDocumentAsync(long loginId, string column);
 
-        /// <summary>Marks the whole application Submitted (caf_basic_details.statuss = 'S') once the final step is saved.</summary>
-        Task MarkSubmittedAsync(long loginId);
+        /// <summary>caf_basic_details.statuss for this applicant: 'P' = pending (still editable), 'S' = submitted, null = nothing saved yet. Anything other than null/'P' means the form is locked.</summary>
+        Task<string?> GetStatusAsync(long loginId);
 
         /// <summary>
-        /// Submitted CAFs (caf_basic_details.statuss = 'S') as one line each, newest first.
-        /// Pass a non-null loginIds to restrict to those applicants (an empty set returns nothing).
+        /// Marks the whole application Submitted (caf_basic_details.statuss = 'S'). Called from the
+        /// Application Preview's Submit button. Only acts on a still-pending application, so a double
+        /// click or a replayed request can't re-submit; returns false when nothing was updated.
         /// </summary>
-        Task<List<CafSubmittedSummary>> GetSubmittedSummariesAsync(IEnumerable<long>? loginIds = null);
+        Task<bool> MarkSubmittedAsync(long loginId);
 
-        /// <summary>Read-only view of everything an applicant has saved, for the Preview page and officer reviews.</summary>
-        Task<CafPreviewViewModel> LoadPreviewAsync(long loginId);
+        /// <summary>
+        /// Industry officer's "Return to Applicant": reopens a submitted CAF for editing (statuss 'S' -> 'P').
+        /// Only acts on a submitted CAF; the applicant edits and submits again. Returns false when nothing changed.
+        /// </summary>
+        Task<bool> ReturnToApplicantAsync(long loginId);
     }
 }

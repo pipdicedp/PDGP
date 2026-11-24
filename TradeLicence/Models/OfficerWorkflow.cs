@@ -21,6 +21,18 @@ namespace TradeLicence.Models
             "Initial Scrutiny", "Verification", "Inspection", "Approval"
         };
 
+        /// <summary>
+        /// Terminal values CurrentStage takes once a final decision is made.
+        /// Not part of Stages, so a decided application can never be forwarded or reverted.
+        /// </summary>
+        public const string ApprovedStage = "Approved";
+
+        public const string RejectedStage = "Rejected";
+
+        public static bool IsTerminal(string? stage) =>
+            string.Equals(stage, ApprovedStage, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(stage, RejectedStage, StringComparison.OrdinalIgnoreCase);
+
         // Stage -> the Officer.Designation value allowed to act on it.
         public static readonly Dictionary<string, string> StageToDesignation = new()
         {

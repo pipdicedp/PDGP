@@ -30,6 +30,10 @@ namespace TradeLicence.Helpers
             switch (designation)
             {
                 case "Admin":
+                    // Stage-less Administrator. Fire NOC lets an admin approve a
+                    // fire application directly (skipping the DEO -> Manager ->
+                    // Inspection chain), so surface its queue here.
+                    menu.Add(new() { Text = "Fire NOC Applications", Controller = "FireOfficer", Action = "AdminQueue" });
                     // "All Applications" not added separately — the Dashboard
                     // (Officer/Index) already shows every application.
 
@@ -102,6 +106,14 @@ namespace TradeLicence.Helpers
                             new() { Text = "Overall Workflow Report", Controller = "Reports", Action = "WorkflowSummary" }
                         }
                     });
+                    break;
+
+                case "Name Availability Admin":
+                    // Name Availability administrator (Username: Society). One
+                    // login, two queues — Society and Firms each keep their own
+                    // table, so they are separate menu entries.
+                    menu.Add(new() { Text = "Name Availability of Society", Controller = "NameAvailabilityAdmin", Action = "Society" });
+                    menu.Add(new() { Text = "Name Availability of Firms", Controller = "NameAvailabilityAdmin", Action = "Firms" });
                     break;
 
                 default:

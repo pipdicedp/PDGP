@@ -31,14 +31,27 @@ builder.Services.AddScoped<ITradeLicenceRepository, TradeLicenceRepository>();
 builder.Services.AddScoped<ITradeLicenceService, TradeLicenceService>();
 builder.Services.AddScoped<IFileEncryptionService, FileEncryptionService>();
 builder.Services.AddScoped<TradeLicence.Interfaces.ICafFormService, TradeLicence.Services.CafFormService>();
+builder.Services.AddScoped<TradeLicence.Interfaces.IFireFormService, TradeLicence.Services.FireFormService>();
+builder.Services.AddScoped<TradeLicence.Interfaces.IFireNocPdfService, TradeLicence.Services.FireNocPdfService>();
+builder.Services.AddScoped<TradeLicence.Services.IOfficerRegisterService, TradeLicence.Services.OfficerRegisterService>();
 builder.Services.AddScoped<TradeLicence.Repositories.ApplicationRepository>();
 builder.Services.AddScoped<ICafDepartmentProvider, StaticCafDepartmentProvider>();
+// CAF certificate template - swap this one line when the final certificate format is ready
+builder.Services.AddSingleton<TradeLicence.Interfaces.ICafCertificateGenerator, TradeLicence.Services.TradeLicenceStyleCafCertificateGenerator>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<WaterApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<ElectricityApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Drugs (Form 20-A / 21-A) licence applications
+builder.Services.AddDbContext<DrugsApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Registration of Firms + Registration / Renewal of Society
+builder.Services.AddDbContext<FirmRegistrationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<SocietyRegistrationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDistributedMemoryCache();   // required by session

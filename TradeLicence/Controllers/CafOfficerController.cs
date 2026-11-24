@@ -11,9 +11,13 @@ using TradeLicence.Models.Caf;
 namespace TradeLicence.Controllers
 {
     /// <summary>
-    /// Industry department officers: review submitted Common Application Forms and forward each
-    /// one to the department(s) they choose. A CAF enters a department's workflow only through
-    /// Forward() below — submitting a CAF does not put it in any department's queue by itself.
+    /// Industry department officers: review submitted Common Application Forms and
+    ///   - Forward each one to the department(s) they choose,
+    ///   - Approve or Reject it,
+    ///   - or Return it to the applicant for correction.
+    /// A CAF enters a department's workflow only through Forward() — submitting a CAF does not
+    /// put it in any department's queue by itself. Every step is recorded in CafIndustryReviews so
+    /// the applicant can follow it on their Application Preview page.
     /// </summary>
     [Authorize(Roles = "Officer")]
     public class CafOfficerController : Controller
@@ -51,6 +55,40 @@ namespace TradeLicence.Controllers
                 : null;
         }
 
+        private static bool IsFinal(CafIndustryReview? review) =>
+            review?.Status == "Approved" || review?.Status == "Rejected";
+
+        // First time an Industry officer opens a (re)submitted CAF -> "Viewed", which the applicant can see.
+        private async Task MarkViewedAsync(long loginId, int officerId)
+        {
+            var review = await _context.CafIndustryReviews.FirstOrDefaultAsync(r => r.LoginId == loginId);
+            var now = DateTime.UtcNow;
+
+            if (review == null)
+            {
+                _context.CafIndustryReviews.Add(new CafIndustryReview
+                {
+                    LoginId = loginId,
+                    Status = "Viewed",
+                    FirstViewedDate = now,
+                    FirstViewedByOfficerId = officerId
+                });
+            }
+            else if (review.Status == "Pending")
+            {
+                review.Status = "Viewed";
+                review.FirstViewedDate = now;
+                review.FirstViewedByOfficerId = officerId;
+            }
+            else
+            {
+                return; // already viewed / forwarded / decided
+            }
+
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException) { _context.ChangeTracker.Clear(); } // another officer opened it at the same moment
+        }
+
         // ---------------- Dashboard ----------------
 
         [HttpGet]
@@ -70,21 +108,36 @@ namespace TradeLicence.Controllers
                     .OrderBy(f => f.ForwardedDate)
                     .ToListAsync();
 
-            var forwardsByLogin = forwards
-                .GroupBy(f => f.LoginId)
-                .ToDictionary(g => g.Key, g => g.ToList());
+            var reviews = loginIds.Count == 0
+                ? new List<CafIndustryReview>()
+                : await _context.CafIndustryReviews
+                    .AsNoTracking()
+                    .Where(r => loginIds.Contains(r.LoginId))
+                    .ToListAsync();
+
+            var forwardsByLogin = forwards.GroupBy(f => f.LoginId).ToDictionary(g => g.Key, g => g.ToList());
+            var reviewByLogin = reviews.ToDictionary(r => r.LoginId);
 
             var items = submitted.Select(s => new CafIndustryQueueItem
             {
                 Summary = s,
-                Forwards = forwardsByLogin.TryGetValue(s.LoginId, out var list) ? list : new List<CafDepartmentApplication>()
+                Forwards = forwardsByLogin.TryGetValue(s.LoginId, out var list) ? list : new List<CafDepartmentApplication>(),
+                Review = reviewByLogin.TryGetValue(s.LoginId, out var review) ? review : null
             }).ToList();
+
+            var normalizedTab = (tab ?? "").ToLowerInvariant() switch
+            {
+                "forwarded" => "forwarded",
+                "decided" => "decided",
+                _ => "pending"
+            };
 
             var vm = new CafIndustryDashboardVm
             {
-                Tab = string.Equals(tab, "forwarded", StringComparison.OrdinalIgnoreCase) ? "forwarded" : "pending",
-                Pending = items.Where(i => i.Forwards.Count == 0).ToList(),
-                Forwarded = items.Where(i => i.Forwards.Count > 0).ToList()
+                Tab = normalizedTab,
+                Decided = items.Where(i => IsFinal(i.Review)).ToList(),
+                Forwarded = items.Where(i => !IsFinal(i.Review) && i.Forwards.Count > 0).ToList(),
+                Pending = items.Where(i => !IsFinal(i.Review) && i.Forwards.Count == 0).ToList()
             };
 
             ViewBag.Designation = officer.Designation;
@@ -104,9 +157,15 @@ namespace TradeLicence.Controllers
             var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { id })).FirstOrDefault();
             if (summary == null) return NotFound();
 
+            await MarkViewedAsync(id, officer.OfficerId);
+
             var preview = await _cafService.LoadPreviewAsync(id);
             preview.AllowEdit = false;
             preview.Collapsible = true;
+            preview.DocumentUrl = column => Url.Action("Document", "CafOfficer", new { id, column });
+            preview.PdfUrl = Url.Action("DownloadPdf", "CafOfficer", new { id });
+
+            var review = await _context.CafIndustryReviews.AsNoTracking().FirstOrDefaultAsync(r => r.LoginId == id);
 
             var forwards = await _context.CafDepartmentApplications
                 .AsNoTracking()
@@ -138,8 +197,47 @@ namespace TradeLicence.Controllers
                 Preview = preview,
                 Forwards = forwards,
                 OfficerNames = officerNames,
-                AvailableDepartments = available
+                AvailableDepartments = available,
+                Review = review
             });
+        }
+
+        // ---------------- Applicant's uploaded documents ----------------
+
+        // Same rule as ViewApplication: an Industry officer can open the documents of any SUBMITTED CAF.
+        // The column is checked against the fixed list in CafFormMetadata, never used to build SQL as typed.
+        [HttpGet]
+        public async Task<IActionResult> Document(long id, string column)
+        {
+            var officer = await GetCurrentIndustryOfficerAsync();
+            if (officer == null) return Forbid();
+
+            var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { id })).FirstOrDefault();
+            if (summary == null) return NotFound();
+
+            var def = CafFormMetadata.DocumentByColumn(column);
+            if (def == null) return NotFound();
+
+            var bytes = await _cafService.GetDocumentAsync(id, def.Column);
+            if (bytes == null) return NotFound();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(bytes, CafDocumentFiles.SniffContentType(bytes) ?? "application/octet-stream");
+        }
+
+        // The full CAF as a PDF (same content as the preview). Same access rule as ViewApplication: submitted CAFs only.
+        [HttpGet]
+        public async Task<IActionResult> DownloadPdf(long id)
+        {
+            var officer = await GetCurrentIndustryOfficerAsync();
+            if (officer == null) return Forbid();
+
+            var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { id })).FirstOrDefault();
+            if (summary == null) return NotFound();
+
+            var preview = await _cafService.LoadPreviewAsync(id);
+            var bytes = CafPdfBuilder.BuildFullApplication(preview, id, summary.AppliedOn);
+            return File(bytes, "application/pdf", $"CAF_{id}.pdf");
         }
 
         // ---------------- Forward to department(s) ----------------
@@ -153,6 +251,13 @@ namespace TradeLicence.Controllers
 
             var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { id })).FirstOrDefault();
             if (summary == null) return NotFound();
+
+            var review = await _context.CafIndustryReviews.FirstOrDefaultAsync(r => r.LoginId == id);
+            if (IsFinal(review))
+            {
+                TempData["CafOfficerError"] = $"This application has already been {review!.Status.ToLowerInvariant()}.";
+                return RedirectToAction(nameof(ViewApplication), new { id });
+            }
 
             var selected = (departments ?? new List<string>())
                 .Select(d => d?.Trim())
@@ -214,6 +319,16 @@ namespace TradeLicence.Controllers
                 });
             }
 
+            // what the applicant sees: "Forwarded to ..."
+            if (review == null)
+            {
+                review = new CafIndustryReview { LoginId = id, FirstViewedDate = now, FirstViewedByOfficerId = officer.OfficerId };
+                _context.CafIndustryReviews.Add(review);
+            }
+            review.Status = "Forwarded";
+            review.LastActionDate = now;
+            review.LastActionByOfficerId = officer.OfficerId;
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -228,6 +343,111 @@ namespace TradeLicence.Controllers
             TempData["OfficerActionMessage"] = "Application forwarded to " + string.Join(", ", canonical) + ".";
             TempData["OfficerActionType"] = "forward";
             return RedirectToAction(nameof(Index), new { tab = "forwarded" });
+        }
+
+        // ---------------- Approve / Reject / Return to Applicant ----------------
+        //
+        // Rules (the page disables the buttons the same way; this is the real check):
+        //  - Approve / Reject: only once no forwarded department is still working on it.
+        //  - Return to Applicant: only before the CAF has been forwarded anywhere — returning it
+        //    changes the form the departments are reviewing.
+        //  - Reject / Return need remarks: the applicant sees them.
+        //  - Approved / Rejected is final.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Decide(long id, string? decision, string? remarks)
+        {
+            var officer = await GetCurrentIndustryOfficerAsync();
+            if (officer == null) return Forbid();
+
+            var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { id })).FirstOrDefault();
+            if (summary == null) return NotFound();
+
+            decision = (decision ?? "").Trim().ToLowerInvariant();
+            if (decision != "approve" && decision != "reject" && decision != "return")
+                return BadRequest(new { error = "Unknown action." });
+
+            remarks = string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim();
+            if (remarks != null && remarks.Length > 1000) remarks = remarks[..1000];
+
+            IActionResult Fail(string message)
+            {
+                TempData["CafOfficerError"] = message;
+                return RedirectToAction(nameof(ViewApplication), new { id });
+            }
+
+            if ((decision == "reject" || decision == "return") && remarks == null)
+                return Fail("Please enter remarks — the applicant will see them.");
+
+            var review = await _context.CafIndustryReviews.FirstOrDefaultAsync(r => r.LoginId == id);
+            if (IsFinal(review))
+                return Fail($"This application has already been {review!.Status.ToLowerInvariant()}.");
+
+            var forwards = await _context.CafDepartmentApplications
+                .AsNoTracking()
+                .Where(f => f.LoginId == id)
+                .ToListAsync();
+
+            if (decision == "return")
+            {
+                if (forwards.Count > 0)
+                    return Fail("This application has already been forwarded to a department, so it can no longer be returned to the applicant.");
+            }
+            else if (forwards.Any(f => f.Status == "Submitted"))
+            {
+                return Fail("A forwarded department is still processing this application. Approve or Reject becomes available once every forwarded department has finished.");
+            }
+
+            var now = DateTime.UtcNow;
+            if (review == null)
+            {
+                review = new CafIndustryReview { LoginId = id, FirstViewedDate = now, FirstViewedByOfficerId = officer.OfficerId };
+                _context.CafIndustryReviews.Add(review);
+            }
+
+            if (decision == "return")
+            {
+                // reopen the form for editing (statuss S -> P) before recording the decision
+                if (!await _cafService.ReturnToApplicantAsync(id))
+                    return Fail("Could not return the application — it may have already been changed. Please refresh and try again.");
+            }
+
+            review.Status = decision == "approve" ? "Approved" : decision == "reject" ? "Rejected" : "Returned";
+            if (decision == "approve" && string.IsNullOrEmpty(review.CertificateNumber))
+            {
+                // The certificate exists from this moment; its PDF is rendered when the applicant
+                // downloads it (ICafCertificateGenerator), so the template can change later.
+                review.CertificateNumber = $"CAF/{DateTime.Now:yyyy}/{id:D6}";
+                review.CertificateIssuedDate = now;
+            }
+            review.LastActionDate = now;
+            review.LastActionByOfficerId = officer.OfficerId;
+            review.Remarks = remarks;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Fail("Could not save the decision. Please try again.");
+            }
+
+            switch (decision)
+            {
+                case "approve":
+                    TempData["OfficerActionMessage"] = "Application approved.";
+                    TempData["OfficerActionType"] = "approve";
+                    return RedirectToAction(nameof(Index), new { tab = "decided" });
+                case "reject":
+                    TempData["OfficerActionMessage"] = "Application rejected.";
+                    TempData["OfficerActionType"] = "reject";
+                    return RedirectToAction(nameof(Index), new { tab = "decided" });
+                default:
+                    TempData["OfficerActionMessage"] = "Application returned to the applicant for correction.";
+                    TempData["OfficerActionType"] = "return";
+                    return RedirectToAction(nameof(Index), new { tab = "pending" });
+            }
         }
     }
 }

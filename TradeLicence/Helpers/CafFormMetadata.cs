@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using TradeLicence.Models.Caf;
 
@@ -379,5 +381,6 @@ namespace TradeLicence.Helpers
         public static CafStepDef? ByKey(string key) => Steps.FirstOrDefault(s => string.Equals(s.Key, key, System.StringComparison.OrdinalIgnoreCase));
         public static int MinStep => Steps.Min(s => s.Number);
         public static int MaxStep => Steps.Max(s => s.Number);
+
     }
 }
