@@ -684,6 +684,9 @@ namespace TradeLicence.Controllers
                 return View(model);
             }
 
+            // Store officer user names in capitals, whatever casing the browser sends.
+            model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
+
             var usernameTaken = await _context.Officers.AnyAsync(o => o.Username == model.Username);
             if (usernameTaken)
             {

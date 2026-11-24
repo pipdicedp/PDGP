@@ -78,7 +78,7 @@
                         <label asp-for="Username">User Name</label>
                         <div class="tl-lx2-control">
                             <i class="fa-solid fa-user-tie"></i>
-                            <input asp-for="Username" class="tl-lx2-input" placeholder="Enter your user name" autocomplete="off" maxlength="25" autofocus />
+                            <input asp-for="Username" class="tl-lx2-input uppercase-input" placeholder="Enter your user name" autocomplete="off" maxlength="25" autofocus oninput="this.value = this.value.toUpperCase()" />
                         </div>
                         <span asp-validation-for="Username" class="tl-lx2-error"></span>
                     </div>

@@ -112,7 +112,7 @@
                             <label asp-for="Username" class="form-label"></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-user-circle"></i></span>
-                                <input asp-for="Username" class="form-control" maxlength="15" placeholder="4 to 15 characters" autocomplete="off" />
+                                <input asp-for="Username" class="form-control uppercase-input" maxlength="15" placeholder="4 to 15 characters" autocomplete="off" oninput="this.value = this.value.toUpperCase()" />
                             </div>
                             <div class="rv-msg"></div>
                             <div class="rv-hint">Start with a letter. Letters, numbers, dot and underscore only.</div>

@@ -73,7 +73,8 @@ namespace TradeLicence.Controllers
 
             if (!ModelState.IsValid) return View(model);
 
-            // 2. User validation
+            // 2. User validation (user names are always entered in capitals)
+            model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == model.Username);
 
             const string genericError = "Invalid username or password.";
@@ -129,7 +130,7 @@ namespace TradeLicence.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SendLoginEmailOtp([FromBody] SendLoginOtpRequest req)
         {
-            var username = (req?.Username ?? "").Trim();
+            var username = (req?.Username ?? "").Trim().ToUpperInvariant();
             if (string.IsNullOrWhiteSpace(username))
                 return Json(new { success = false, message = "Please enter your User Name first." });
 
@@ -149,6 +150,9 @@ namespace TradeLicence.Controllers
             {
                 return await RedisplayLoginWithRegisterErrors(model);
             }
+
+            // Store user names in capitals, whatever casing the browser sends.
+            model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
 
             var usernameTaken = await _context.Users.AnyAsync(u => u.Username == model.Username);
             if (usernameTaken)
@@ -326,7 +330,8 @@ namespace TradeLicence.Controllers
             model.CaptchaInput = string.Empty;
             ModelState.Remove(nameof(model.CaptchaInput));
 
-            var username = (model.Username ?? "").Trim();
+            var username = (model.Username ?? "").Trim().ToUpperInvariant();
+            model.Username = username;
             var mobile = (model.MobileNumber ?? "").Trim();
             var email = (model.Email ?? "").Trim();
 
@@ -514,6 +519,8 @@ namespace TradeLicence.Controllers
 
             if (!ModelState.IsValid) return View(model);
 
+            // User names are always entered in capitals.
+            model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
             var officer = await _context.Officers.FirstOrDefaultAsync(o => o.Username == model.Username);
 
             const string genericError = "Invalid username or password.";

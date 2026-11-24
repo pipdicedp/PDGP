@@ -35,7 +35,7 @@
                     <div class="tl-grid-2">
                         <div class="form-group">
                             <label asp-for="Username">Username <span class="req">*</span></label>
-                            <input asp-for="Username" class="form-control" autocomplete="off" />
+                            <input asp-for="Username" class="form-control uppercase-input" autocomplete="off" oninput="this.value = this.value.toUpperCase()" />
                             <span asp-validation-for="Username" class="text-danger"></span>
                         </div>
 

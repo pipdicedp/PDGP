@@ -897,3 +897,12 @@ body {
         background: #e6ecef;
         color: #1a3a52;
     }
+
+/* ============================================================
+   User name fields: always displayed and stored in CAPITALS.
+   The oninput handler on the inputs converts the actual value;
+   this class also uppercases autofilled / restored values.
+============================================================ */
+.uppercase-input {
+    text-transform: uppercase;
+}
