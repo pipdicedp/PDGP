@@ -39,20 +39,26 @@ builder.Services.AddScoped<ICafDepartmentProvider, StaticCafDepartmentProvider>(
 // CAF certificate template - swap this one line when the final certificate format is ready
 builder.Services.AddSingleton<TradeLicence.Interfaces.ICafCertificateGenerator, TradeLicence.Services.TradeLicenceStyleCafCertificateGenerator>();
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddDbContext<WaterApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddDbContext<ElectricityApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+var sqlConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+
+// This network's SQL Server occasionally takes longer than the old 10 s
+// connection timeout to answer the pre-login handshake. Give it more time and
+// retry transient failures so a brief server hiccup does not surface as an
+// unhandled exception on the login page.
+void UseResilientSqlServer(DbContextOptionsBuilder options) =>
+    options.UseSqlServer(sqlConnection, sql => sql.EnableRetryOnFailure(
+        maxRetryCount: 3,
+        maxRetryDelay: TimeSpan.FromSeconds(2),
+        errorNumbersToAdd: null));
+
+builder.Services.AddDbContext<ApplicationDbContext>(UseResilientSqlServer);
+builder.Services.AddDbContext<WaterApplicationDbContext>(UseResilientSqlServer);
+builder.Services.AddDbContext<ElectricityApplicationDbContext>(UseResilientSqlServer);
 // Drugs (Form 20-A / 21-A) licence applications
-builder.Services.AddDbContext<DrugsApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<DrugsApplicationDbContext>(UseResilientSqlServer);
 // Registration of Firms + Registration / Renewal of Society
-builder.Services.AddDbContext<FirmRegistrationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddDbContext<SocietyRegistrationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<FirmRegistrationDbContext>(UseResilientSqlServer);
+builder.Services.AddDbContext<SocietyRegistrationDbContext>(UseResilientSqlServer);
 
 builder.Services.AddDistributedMemoryCache();   // required by session
 builder.Services.AddSession(options =>

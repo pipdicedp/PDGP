@@ -75,7 +75,17 @@ namespace TradeLicence.Controllers
 
             // 2. User validation (user names are always entered in capitals)
             model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == model.Username);
+
+            ApplicationUser? user;
+            try
+            {
+                user = await _context.Users.FirstOrDefaultAsync(u => u.Username == model.Username);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException)
+            {
+                ModelState.AddModelError(string.Empty, "The server is temporarily unavailable. Please try again in a moment.");
+                return View(model);
+            }
 
             const string genericError = "Invalid username or password.";
 
@@ -521,7 +531,17 @@ namespace TradeLicence.Controllers
 
             // User names are always entered in capitals.
             model.Username = (model.Username ?? "").Trim().ToUpperInvariant();
-            var officer = await _context.Officers.FirstOrDefaultAsync(o => o.Username == model.Username);
+
+            Officer? officer;
+            try
+            {
+                officer = await _context.Officers.FirstOrDefaultAsync(o => o.Username == model.Username);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException)
+            {
+                ModelState.AddModelError(string.Empty, "The server is temporarily unavailable. Please try again in a moment.");
+                return View(model);
+            }
 
             const string genericError = "Invalid username or password.";
 
