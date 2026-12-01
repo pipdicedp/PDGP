@@ -59,7 +59,7 @@ namespace TradeLicence.Helpers
                     new() { Name = "CommunicationAddress3", Label = "Address Line 3", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
                     new() { Name = "CommunicationState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
                     new() { Name = "CommunicationDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
-                    new() { Name = "pincode", Label = "Pincode", Type = CafFieldType.Number, Section = "Communication Address" },
+                    new() { Name = "pincode", Label = "Pincode", Type = CafFieldType.Number, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Communication Address" },
 
                     // ---- Promoter Address ----
                     new() { Name = "PromotorAddress1", Label = "Address Line 1", Type = CafFieldType.Text, MaxLength = 400, Section = "Promoter Address" },
@@ -67,19 +67,19 @@ namespace TradeLicence.Helpers
                     new() { Name = "PromotorAddress3", Label = "Address Line 3", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
                     new() { Name = "PromotorState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
                     new() { Name = "PromotorDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
-                    new() { Name = "PromotorPinCode", Label = "Pincode", Type = CafFieldType.Number, Section = "Promoter Address" },
+                    new() { Name = "PromotorPinCode", Label = "Pincode", Type = CafFieldType.Number, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Promoter Address" },
 
                     // ---- Identification & Contact ----
-                    new() { Name = "aadharno", Label = "Aadhar Number", Type = CafFieldType.Text, MaxLength = 12, Section = "Identification & Contact" },
-                    new() { Name = "uam", Label = "Udyam / UAM Registration No.", Type = CafFieldType.Text, MaxLength = 25, Section = "Identification & Contact" },
+                    new() { Name = "aadharno", Label = "Aadhar Number", Type = CafFieldType.Text, MaxLength = 12, Validation = CafValidation.Aadhaar, Section = "Identification & Contact" },
+                    new() { Name = "uam", Label = "Udyam Registration Number (URN)", Type = CafFieldType.Text, MaxLength = 25, Validation = CafValidation.Udyam, Section = "Identification & Contact" },
                     new() { Name = "authpersonname", Label = "Authorized Person Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
                     new() { Name = "designation", Label = "Designation", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
                     new() { Name = "officeno", Label = "Office Phone No.", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
-                    new() { Name = "residenceno", Label = "Residence Phone No.", Type = CafFieldType.Number, Section = "Identification & Contact" },
-                    new() { Name = "mobileno", Label = "Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Section = "Identification & Contact" },
-                    new() { Name = "altmobileno", Label = "Alternate Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Section = "Identification & Contact" },
-                    new() { Name = "pannumber", Label = "PAN Number", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
-                    new() { Name = "fax", Label = "Fax", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
+                    new() { Name = "residenceno", Label = "Residence Phone No.", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Phone10, Section = "Identification & Contact" },
+                    new() { Name = "mobileno", Label = "Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Mobile10, Section = "Identification & Contact" },
+                    new() { Name = "altmobileno", Label = "Alternate Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Mobile10, Section = "Identification & Contact" },
+                    new() { Name = "pannumber", Label = "PAN Number", Type = CafFieldType.Text, MaxLength = 10, Validation = CafValidation.Pan, Section = "Identification & Contact" },
+                    new() { Name = "fax", Label = "Fax Number", Type = CafFieldType.Text, MaxLength = 20, Validation = CafValidation.Fax, Section = "Identification & Contact" },
                     new() { Name = "email", Label = "Email", Type = CafFieldType.Email, MaxLength = 50, Section = "Identification & Contact" },
 
                     // ---- Site Details ----
@@ -91,7 +91,7 @@ namespace TradeLicence.Helpers
                     new() { Name = "udistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
                     new() { Name = "sitecommune", Label = "Commune", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
                     new() { Name = "sitevillagename", Label = "Village Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "sitepincode", Label = "Pincode", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
+                    new() { Name = "sitepincode", Label = "Pincode", Type = CafFieldType.Text, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Site Details" },
                     new() { Name = "siteaddress", Label = "Site Address", Type = CafFieldType.TextArea, MaxLength = 400, Section = "Site Details" },
 
                     // ---- Building & Land Details ----
@@ -354,21 +354,21 @@ namespace TradeLicence.Helpers
                 TableName = "caf_doc_table",
                 Documents = new List<CafDocumentDef>
                 {
-                    new() { Column = "common_app",       Label = "Common Application" },
-                    new() { Column = "land_doc",         Label = "Land Document" },
-                    new() { Column = "building_plan",    Label = "Building Plan" },
-                    new() { Column = "process_details",  Label = "Process Details" },
-                    new() { Column = "partnership_deed", Label = "Partnership Deed" },
-                    new() { Column = "resolution",       Label = "Resolution" },
-                    new() { Column = "demand_bill",      Label = "Demand Bill" },
-                    new() { Column = "form1c_challan",   Label = "Form 1C Challan" },
-                    new() { Column = "fmb_sketch",       Label = "FMB Sketch" },
+                    new() { Column = "common_app",       Label = "Common Application", Required = true },
+                    new() { Column = "land_doc",         Label = "Land Document", Required = true },
+                    new() { Column = "building_plan",    Label = "Building Plan", Required = true },
+                    new() { Column = "process_details",  Label = "Process Details", Required = true },
+                    new() { Column = "partnership_deed", Label = "Partnership Deed", Required = true },
+                    new() { Column = "resolution",       Label = "Resolution", Required = true },
+                    new() { Column = "demand_bill",      Label = "Demand Bill", Required = true },
+                    new() { Column = "form1c_challan",   Label = "Form 1C Challan", Required = true },
+                    new() { Column = "fmb_sketch",       Label = "FMB Sketch", Required = true },
                 }
             },
         };
 
-        /// <summary>Largest single document accepted, in bytes (5 MB).</summary>
-        public const int MaxDocumentBytes = 5 * 1024 * 1024;
+        /// <summary>Largest single document accepted, in bytes (1 MB). Keep MAX_BYTES in wwwroot/js/caf_js/caf.js and the note in Step.cshtml in step with this.</summary>
+        public const int MaxDocumentBytes = 1 * 1024 * 1024;
 
         /// <summary>Every document column of dbo.caf_doc_table — also the whitelist used to build SQL.</summary>
         public static IReadOnlyList<CafDocumentDef> AllDocuments =>

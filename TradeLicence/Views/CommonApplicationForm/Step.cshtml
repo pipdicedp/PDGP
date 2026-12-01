@@ -18,6 +18,17 @@
 
     string Val(string name) =>
         Model.Values.TryGetValue(name, out var v) ? (v ?? "") : "";
+
+    // Numeric columns can come back from the database as "9876543210.00"; show them as plain digits.
+    string ValuePlain(string name)
+    {
+        var v = Val(name);
+        var dot = v.IndexOf('.');
+        return dot > 0 && v[(dot + 1)..].All(c => c == '0') ? v[..dot] : v;
+    }
+
+    string FieldError(string name) =>
+        Model.FieldErrors.TryGetValue(name, out var e) ? e : "";
 }
 
 @section Styles {
@@ -81,9 +92,32 @@
 
                             <label for="caf_@f.Name">
                                 @f.Label
+                                <span class="caf-required">*</span>
                             </label>
 
-                            @switch (f.Type)
+                            @if (f.Validation != CafValidation.None)
+                            {
+                                var rule = CafFieldValidator.RuleName(f.Validation);
+                                var err = FieldError(f.Name);
+
+                                <input id="caf_@f.Name"
+                                       name="@f.Name"
+                                       type="text"
+                                       inputmode="@(CafFieldValidator.IsDigitsOnly(f.Validation) ? "numeric" : "text")"
+                                       autocomplete="off"
+                                       maxlength="@f.MaxLength"
+                                       placeholder="@CafFieldValidator.Example(f.Validation)"
+                                       class="@("form-control caf-validate" + (err.Length > 0 ? " is-invalid" : ""))"
+                                       required
+                                       data-caf-rule="@rule"
+                                       data-caf-label="@(f.Validation == CafValidation.Pincode ? null : f.Label)"
+                                       value="@(f.Type == CafFieldType.Number ? ValuePlain(f.Name) : Val(f.Name))" />
+
+                                <div class="caf-field-error" id="caf_err_@f.Name" role="alert">@err</div>
+                            }
+                            else
+                            {
+                            switch (f.Type)
                             {
                                 case CafFieldType.TextArea:
 
@@ -191,6 +225,9 @@
                                            value="@Val(f.Name)" />
 
                                     break;
+                            }
+
+                                <div class="caf-field-error" id="caf_err_@f.Name" role="alert">@FieldError(f.Name)</div>
                             }
 
                         </div>
@@ -365,7 +402,7 @@
                 </legend>
 
                 <p class="tl-note">
-                    Accepted: PDF, JPG or PNG, up to 5 MB per file. A document you uploaded
+                    Accepted: PDF, JPG or PNG, up to 1 MB per file. A document you uploaded
                     earlier is kept unless you choose a new file for it.
                 </p>
 

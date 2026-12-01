@@ -110,9 +110,10 @@ namespace TradeLicence.Controllers
             return View("Step", vm);
         }
 
-        // 9 documents x 5 MB each, plus headroom. The global 25 MB request-body cap in Program.cs
-        // is too small for the documents step, so it is raised for this action only (the
-        // multipart form limit is raised globally in Program.cs for the reason noted there).
+        // Each document is limited to 1 MB (CafFormMetadata.MaxDocumentBytes), checked below. This request
+        // cap is deliberately kept much higher than 9 x 1 MB so that an oversized file reaches that check and
+        // the applicant gets a readable message, instead of the server cutting the request off with a bare 413.
+        // The multipart form limit is raised globally in Program.cs for the reason noted there.
         [HttpPost("{step:int}")]
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(52_428_800)]
@@ -140,6 +141,18 @@ namespace TradeLicence.Controllers
                 return await SaveDocumentsStepAsync(stepDef, loginId.Value, form, basicExists);
 
             var posted = stepDef.Fields.ToDictionary(f => f.Name, f => (string?)form[f.Name].ToString());
+
+            // Format rules (Aadhaar, PAN, mobile, ...). Never trust the browser-side check alone.
+            var fieldErrors = CafFieldValidator.ValidateStep(stepDef, posted);
+            if (fieldErrors.Count > 0)
+            {
+                var invalidVm = await BuildViewModelAsync(stepDef, loginId.Value, basicExists);
+                invalidVm.Values = posted;
+                invalidVm.FieldErrors = fieldErrors;
+                invalidVm.ErrorMessage = "Nothing was saved. Please correct the highlighted fields and try again.";
+                return View("Step", invalidVm);
+            }
+
             try
             {
                 await _service.SaveMainRowAsync(stepDef, loginId.Value, posted);
@@ -189,7 +202,7 @@ namespace TradeLicence.Controllers
 
                 if (file.Length > CafFormMetadata.MaxDocumentBytes)
                 {
-                    problems.Add($"{doc.Label}: file is larger than 5 MB.");
+                    problems.Add($"{doc.Label}: file is larger than 1 MB.");
                     continue;
                 }
 

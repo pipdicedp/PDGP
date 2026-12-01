@@ -18,6 +18,23 @@ namespace TradeLicence.Models.Caf
     }
 
     /// <summary>
+    /// Extra format rule for a field, on top of its CafFieldType. The same rule is enforced twice:
+    /// in the browser (wwwroot/js/caf_js/caf.js, keyed by the rule's data-caf-rule name) and again on
+    /// the server (Helpers/CafFieldValidator.cs) — the browser check is only a convenience.
+    /// </summary>
+    public enum CafValidation
+    {
+        None,
+        Aadhaar,   // 12 digits, first digit 2-9, Verhoeff checksum
+        Udyam,     // UDYAM-XX-00-0000000
+        Pincode,   // exactly 6 digits, first digit 1-9
+        Mobile10,  // exactly 10 digits
+        Phone10,   // exactly 10 digits
+        Pan,       // AAAAA9999A
+        Fax        // optional +, then 8-15 digits (spaces / hyphens allowed between digits)
+    }
+
+    /// <summary>
     /// One column of a CAF table, described well enough to (a) render an
     /// input for it and (b) read/write it with plain parameterized ADO.NET —
     /// see CafFormService. "Name" must match the real database column name
@@ -35,6 +52,9 @@ namespace TradeLicence.Models.Caf
 
         /// <summary>HTML input "step" attribute for Decimal fields (default "0.01").</summary>
         public string DecimalStep { get; init; } = "0.01";
+
+        /// <summary>Optional format rule (Aadhaar, PAN, mobile ...). The field may still be left empty.</summary>
+        public CafValidation Validation { get; init; } = CafValidation.None;
     }
 
     /// <summary>
@@ -123,6 +143,9 @@ namespace TradeLicence.Models.Caf
 
         /// <summary>False only before Step 1 (Basic Details) has ever been saved — later steps redirect back to Step 1 until then.</summary>
         public bool BasicDetailsExist { get; set; }
+
+        /// <summary>Server-side format errors from the last save attempt, keyed by CafField.Name (shown under each field).</summary>
+        public Dictionary<string, string> FieldErrors { get; set; } = new();
 
         public string? SuccessMessage { get; set; }
         public string? ErrorMessage { get; set; }
