@@ -25,13 +25,19 @@ namespace TradeLicence.Models.Caf
     public enum CafValidation
     {
         None,
-        Aadhaar,   // 12 digits, first digit 2-9, Verhoeff checksum
-        Udyam,     // UDYAM-XX-00-0000000
-        Pincode,   // exactly 6 digits, first digit 1-9
-        Mobile10,  // exactly 10 digits
-        Phone10,   // exactly 10 digits
-        Pan,       // AAAAA9999A
-        Fax        // optional +, then 8-15 digits (spaces / hyphens allowed between digits)
+        Aadhaar,     // 12 digits, first digit 2-9, Verhoeff checksum
+        Udyam,       // UDYAM-XX-00-0000000 (the only field that may contain symbols - hyphens)
+        Pincode,     // exactly 6 digits, first digit 1-9
+        Mobile10,    // exactly 10 digits, first digit 6-9 (the database CHECK constraint requires this)
+        Phone10,     // exactly 10 digits
+        Landline10,  // STD code WITHOUT the leading 0 + 7-digit number, e.g. 4132238764
+        Pan,         // AAAAA9999A
+        Fax,         // digits only, 8-15 digits including the STD code
+        LettersOnly, // letters and spaces only (no digits, no special characters)
+        AlphaName,   // letters, digits and spaces only (no special characters) - the default for every free-text field
+        Digits,      // digits only (default for Number fields and "Unit" fields)
+        Email,       // name@domain.tld, no spaces (mirrors the database CHECK constraint)
+        Decimal      // digits with an optional decimal point, max 2 decimal places (default for Decimal fields, KLD fields)
     }
 
     /// <summary>

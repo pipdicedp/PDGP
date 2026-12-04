@@ -44,60 +44,60 @@ namespace TradeLicence.Helpers
                 Fields = new List<CafField>
                 {
                     // ---- Unit / Applicant Details ----
-                    new() { Name = "indname", Label = "Name of Industry / Unit", Type = CafFieldType.Text, MaxLength = 50, Section = "Unit / Applicant Details" },
-                    new() { Name = "promotername", Label = "Name of Promoter", Type = CafFieldType.Text, MaxLength = 50, Section = "Unit / Applicant Details" },
+                    new() { Name = "indname", Label = "Name of Industry / Unit", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Unit / Applicant Details" },
+                    new() { Name = "promotername", Label = "Name of Promoter", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Unit / Applicant Details" },
                     new() { Name = "unitcategory", Label = "Unit Category", Type = CafFieldType.Select, Options = new[] { "M|Micro", "S|Small", "D|Medium", "L|Large" }, Section = "Unit / Applicant Details" },
                     new() { Name = "norganisationtype", Label = "Nature of Organisation", Type = CafFieldType.Select, MaxLength = 50, Options = new[] { "Proprietorship", "Partnership", "Private Limited", "Public Limited", "LLP", "Co-operative Society", "Others" }, Section = "Unit / Applicant Details" },
                     new() { Name = "natureofapp", Label = "Nature of Application", Type = CafFieldType.Select, MaxLength = 50, Options = new[] { "New", "Expansion", "Diversification", "Modernisation" }, Section = "Unit / Applicant Details" },
-                    new() { Name = "nactivityname", Label = "Nature of Activity", Type = CafFieldType.Text, MaxLength = 50, Section = "Unit / Applicant Details" },
-                    new() { Name = "catofapp", Label = "Category of Applicant", Type = CafFieldType.Text, MaxLength = 50, Section = "Unit / Applicant Details" },
-                    new() { Name = "category", Label = "Category", Type = CafFieldType.Text, MaxLength = 50, Section = "Unit / Applicant Details" },
+                    new() { Name = "nactivityname", Label = "Nature of Activity", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Unit / Applicant Details" },
+                    new() { Name = "catofapp", Label = "Category of Applicant", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Unit / Applicant Details" },
+                    new() { Name = "category", Label = "Category", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Unit / Applicant Details" },
 
                     // ---- Communication Address ----
                     new() { Name = "CommunicationAddress1", Label = "Address Line 1", Type = CafFieldType.Text, MaxLength = 400, Section = "Communication Address" },
                     new() { Name = "CommunicationAddress2", Label = "Address Line 2", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
                     new() { Name = "CommunicationAddress3", Label = "Address Line 3", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
-                    new() { Name = "CommunicationState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
-                    new() { Name = "CommunicationDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Communication Address" },
+                    new() { Name = "CommunicationState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Communication Address" },
+                    new() { Name = "CommunicationDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Communication Address" },
                     new() { Name = "pincode", Label = "Pincode", Type = CafFieldType.Number, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Communication Address" },
 
                     // ---- Promoter Address ----
                     new() { Name = "PromotorAddress1", Label = "Address Line 1", Type = CafFieldType.Text, MaxLength = 400, Section = "Promoter Address" },
                     new() { Name = "PromotorAddress2", Label = "Address Line 2", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
                     new() { Name = "PromotorAddress3", Label = "Address Line 3", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
-                    new() { Name = "PromotorState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
-                    new() { Name = "PromotorDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Promoter Address" },
+                    new() { Name = "PromotorState", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Promoter Address" },
+                    new() { Name = "PromotorDistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Promoter Address" },
                     new() { Name = "PromotorPinCode", Label = "Pincode", Type = CafFieldType.Number, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Promoter Address" },
 
                     // ---- Identification & Contact ----
                     new() { Name = "aadharno", Label = "Aadhar Number", Type = CafFieldType.Text, MaxLength = 12, Validation = CafValidation.Aadhaar, Section = "Identification & Contact" },
                     new() { Name = "uam", Label = "Udyam Registration Number (URN)", Type = CafFieldType.Text, MaxLength = 25, Validation = CafValidation.Udyam, Section = "Identification & Contact" },
-                    new() { Name = "authpersonname", Label = "Authorized Person Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
-                    new() { Name = "designation", Label = "Designation", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
-                    new() { Name = "officeno", Label = "Office Phone No.", Type = CafFieldType.Text, MaxLength = 50, Section = "Identification & Contact" },
+                    new() { Name = "authpersonname", Label = "Authorized Person Name", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Identification & Contact" },
+                    new() { Name = "designation", Label = "Designation", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Identification & Contact" },
+                    new() { Name = "officeno", Label = "Office Phone No.", Type = CafFieldType.Text, MaxLength = 10, Validation = CafValidation.Landline10, Section = "Identification & Contact" },
                     new() { Name = "residenceno", Label = "Residence Phone No.", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Phone10, Section = "Identification & Contact" },
                     new() { Name = "mobileno", Label = "Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Mobile10, Section = "Identification & Contact" },
                     new() { Name = "altmobileno", Label = "Alternate Mobile Number", Type = CafFieldType.Number, MaxLength = 10, Validation = CafValidation.Mobile10, Section = "Identification & Contact" },
                     new() { Name = "pannumber", Label = "PAN Number", Type = CafFieldType.Text, MaxLength = 10, Validation = CafValidation.Pan, Section = "Identification & Contact" },
-                    new() { Name = "fax", Label = "Fax Number", Type = CafFieldType.Text, MaxLength = 20, Validation = CafValidation.Fax, Section = "Identification & Contact" },
+                    new() { Name = "fax", Label = "Fax Number", Type = CafFieldType.Text, MaxLength = 15, Validation = CafValidation.Fax, Section = "Identification & Contact" },
                     new() { Name = "email", Label = "Email", Type = CafFieldType.Email, MaxLength = 50, Section = "Identification & Contact" },
 
                     // ---- Site Details ----
                     new() { Name = "sitestatus", Label = "Site Status", Type = CafFieldType.Select, MaxLength = 50, Options = new[] { "Identified", "Not Identified" }, Section = "Site Details" },
-                    new() { Name = "reason", Label = "Reason", Type = CafFieldType.Text, MaxLength = 250, Section = "Site Details" },
+                    new() { Name = "reason", Label = "Reason", Type = CafFieldType.Text, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Site Details" },
                     new() { Name = "resurveyno", Label = "Resurvey No.", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "ucountry", Label = "Country", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "ustate", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "udistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "sitecommune", Label = "Commune", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
-                    new() { Name = "sitevillagename", Label = "Village Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Site Details" },
+                    new() { Name = "ucountry", Label = "Country", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Site Details" },
+                    new() { Name = "ustate", Label = "State", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Site Details" },
+                    new() { Name = "udistrict", Label = "District", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Site Details" },
+                    new() { Name = "sitecommune", Label = "Commune", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Site Details" },
+                    new() { Name = "sitevillagename", Label = "Village Name", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Site Details" },
                     new() { Name = "sitepincode", Label = "Pincode", Type = CafFieldType.Text, MaxLength = 6, Validation = CafValidation.Pincode, Section = "Site Details" },
                     new() { Name = "siteaddress", Label = "Site Address", Type = CafFieldType.TextArea, MaxLength = 400, Section = "Site Details" },
 
                     // ---- Building & Land Details ----
                     new() { Name = "ownedorleased", Label = "Site Owned / Leased", Type = CafFieldType.Select, MaxLength = 50, Options = new[] { "Owned", "Leased" }, Section = "Building & Land Details" },
                     new() { Name = "ExistingBuilting", Label = "Existing Building Available", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Building & Land Details" },
-                    new() { Name = "BuildingType", Label = "Building Type", Type = CafFieldType.Text, MaxLength = 50, Section = "Building & Land Details" },
+                    new() { Name = "BuildingType", Label = "Building Type", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Building & Land Details" },
                     new() { Name = "ApprovalOfPPA", Label = "Approval of PPA Obtained", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Building & Land Details" },
                     new() { Name = "OldBuilding", Label = "Old Building", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Building & Land Details" },
                     new() { Name = "extbuilding", Label = "Extent of Building (Sq.Mtr)", Type = CafFieldType.Decimal, Section = "Building & Land Details" },
@@ -145,7 +145,7 @@ namespace TradeLicence.Helpers
                         DisplayName = "Land Requirement Details",
                         Fields = new List<CafField>
                         {
-                            new() { Name = "landfor", Label = "Land Required For", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "landfor", Label = "Land Required For", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly },
                             new() { Name = "areaofland", Label = "Area of Land (Sq.Mtr)", Type = CafFieldType.Decimal },
                         }
                     }
@@ -190,7 +190,7 @@ namespace TradeLicence.Helpers
                         DisplayName = "Products / Raw Materials - Existing",
                         Fields = new List<CafField>
                         {
-                            new() { Name = "product", Label = "Product / Material", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "product", Label = "Product / Material", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly },
                             new() { Name = "quantity", Label = "Quantity", Type = CafFieldType.Number },
                             new() { Name = "value", Label = "Value (₹)", Type = CafFieldType.Number },
                         }
@@ -202,7 +202,7 @@ namespace TradeLicence.Helpers
                         DisplayName = "Products / Raw Materials - Proposed",
                         Fields = new List<CafField>
                         {
-                            new() { Name = "product", Label = "Product / Material", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "product", Label = "Product / Material", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly },
                             new() { Name = "quantity", Label = "Quantity", Type = CafFieldType.Number },
                             new() { Name = "value", Label = "Value (₹)", Type = CafFieldType.Number },
                         }
@@ -214,7 +214,7 @@ namespace TradeLicence.Helpers
                         DisplayName = "Plant & Machinery - Proposed",
                         Fields = new List<CafField>
                         {
-                            new() { Name = "proposed", Label = "Machinery Description", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "proposed", Label = "Machinery Description", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly },
                             new() { Name = "plantquantity", Label = "Quantity", Type = CafFieldType.Number },
                             new() { Name = "totalhp", Label = "Total HP", Type = CafFieldType.Decimal },
                             new() { Name = "plantvalue", Label = "Value (₹)", Type = CafFieldType.Decimal },
@@ -263,8 +263,8 @@ namespace TradeLicence.Helpers
                 TableName = "caf_sciencetech_table",
                 Fields = new List<CafField>
                 {
-                    new() { Name = "sourceofsupply", Label = "Source of Water Supply", Type = CafFieldType.Text, MaxLength = 50, Section = "Water Supply" },
-                    new() { Name = "watersupply", Label = "Mode of Water Supply", Type = CafFieldType.Text, MaxLength = 50, Section = "Water Supply" },
+                    new() { Name = "sourceofsupply", Label = "Source of Water Supply", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Water Supply" },
+                    new() { Name = "watersupply", Label = "Mode of Water Supply", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Water Supply" },
                     new() { Name = "waterprocess", Label = "Water for Process (KLD)", Type = CafFieldType.Decimal, Section = "Water Supply" },
                     new() { Name = "vesselwash", Label = "Water for Vessel Wash (KLD)", Type = CafFieldType.Decimal, Section = "Water Supply" },
                     new() { Name = "cooling", Label = "Water for Cooling (KLD)", Type = CafFieldType.Number, Section = "Water Supply" },
@@ -282,43 +282,43 @@ namespace TradeLicence.Helpers
                     new() { Name = "treatedwater", Label = "Treated Water Used", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Water Recycling" },
                     new() { Name = "documentuploaded", Label = "Supporting Document Uploaded", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Water Recycling" },
                     new() { Name = "recycledmaterialused", Label = "Recycled Material Used", Type = CafFieldType.YesNo, MaxLength = 50, Options = YesNo, Section = "Water Recycling" },
-                    new() { Name = "name", Label = "Recycled Material Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Water Recycling" },
+                    new() { Name = "name", Label = "Recycled Material Name", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Water Recycling" },
                     new() { Name = "fquantity", Label = "Quantity (per day)", Type = CafFieldType.Number, Section = "Water Recycling" },
-                    new() { Name = "source", Label = "Source", Type = CafFieldType.Text, MaxLength = 50, Section = "Water Recycling" },
+                    new() { Name = "source", Label = "Source", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Water Recycling" },
 
-                    new() { Name = "salvaged", Label = "Material Salvaged", Type = CafFieldType.TextArea, MaxLength = 250, Section = "Raw Material / Process" },
-                    new() { Name = "sourceofprocess", Label = "Source of Process", Type = CafFieldType.TextArea, MaxLength = 250, Section = "Raw Material / Process" },
-                    new() { Name = "lesspolluting", Label = "Less Polluting Process Adopted", Type = CafFieldType.TextArea, MaxLength = 250, Section = "Raw Material / Process" },
+                    new() { Name = "salvaged", Label = "Material Salvaged", Type = CafFieldType.TextArea, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Raw Material / Process" },
+                    new() { Name = "sourceofprocess", Label = "Source of Process", Type = CafFieldType.TextArea, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Raw Material / Process" },
+                    new() { Name = "lesspolluting", Label = "Less Polluting Process Adopted", Type = CafFieldType.TextArea, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Raw Material / Process" },
 
-                    new() { Name = "fuelsource", Label = "Fuel Source", Type = CafFieldType.Text, MaxLength = 50, Section = "Fuel Details" },
-                    new() { Name = "fueltype", Label = "Fuel Type", Type = CafFieldType.Text, MaxLength = 50, Section = "Fuel Details" },
-                    new() { Name = "fuelquantity", Label = "Fuel Quantity / Method of Disposal", Type = CafFieldType.Text, MaxLength = 50, Section = "Fuel Details" },
-                    new() { Name = "fuelunit", Label = "Fuel Unit", Type = CafFieldType.Text, MaxLength = 50, Section = "Fuel Details" },
+                    new() { Name = "fuelsource", Label = "Fuel Source", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Fuel Details" },
+                    new() { Name = "fueltype", Label = "Fuel Type", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Fuel Details" },
+                    new() { Name = "fuelquantity", Label = "Fuel Quantity / Method of Disposal", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Fuel Details" },
+                    new() { Name = "fuelunit", Label = "Fuel Unit", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.Digits, Section = "Fuel Details" },
 
-                    new() { Name = "airpollution", Label = "Air Pollution Control Measures", Type = CafFieldType.Text, MaxLength = 50, Section = "Air Pollution Control" },
-                    new() { Name = "wprocess", Label = "Wastewater - Process (KLD)", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
-                    new() { Name = "wvessel", Label = "Wastewater - Vessel Wash (KLD)", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
-                    new() { Name = "wcooling", Label = "Wastewater - Cooling (KLD)", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
+                    new() { Name = "airpollution", Label = "Air Pollution Control Measures", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Air Pollution Control" },
+                    new() { Name = "wprocess", Label = "Wastewater - Process (KLD)", Type = CafFieldType.Text, MaxLength = 15, Validation = CafValidation.Decimal, Section = "Air Pollution Control" },
+                    new() { Name = "wvessel", Label = "Wastewater - Vessel Wash (KLD)", Type = CafFieldType.Text, MaxLength = 15, Validation = CafValidation.Decimal, Section = "Air Pollution Control" },
+                    new() { Name = "wcooling", Label = "Wastewater - Cooling (KLD)", Type = CafFieldType.Text, MaxLength = 15, Validation = CafValidation.Decimal, Section = "Air Pollution Control" },
                     new() { Name = "wboiler", Label = "Wastewater - Boiler (KLD)", Type = CafFieldType.Decimal, Section = "Air Pollution Control" },
-                    new() { Name = "wdomestic", Label = "Wastewater - Domestic (KLD)", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
-                    new() { Name = "wdischarge", Label = "Wastewater Discharge Point", Type = CafFieldType.Text, MaxLength = 100, Section = "Air Pollution Control" },
+                    new() { Name = "wdomestic", Label = "Wastewater - Domestic (KLD)", Type = CafFieldType.Text, MaxLength = 15, Validation = CafValidation.Decimal, Section = "Air Pollution Control" },
+                    new() { Name = "wdischarge", Label = "Wastewater Discharge Point", Type = CafFieldType.Text, MaxLength = 100, Validation = CafValidation.LettersOnly, Section = "Air Pollution Control" },
                     new() { Name = "wtotal", Label = "Total Wastewater (KLD)", Type = CafFieldType.Decimal, Section = "Air Pollution Control" },
-                    new() { Name = "wname", Label = "Treatment Method Name", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
+                    new() { Name = "wname", Label = "Treatment Method Name", Type = CafFieldType.Text, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Air Pollution Control" },
                     new() { Name = "wquantity", Label = "Treatment Capacity", Type = CafFieldType.Text, MaxLength = 250, Section = "Air Pollution Control" },
-                    new() { Name = "wmethod", Label = "Method of Disposal", Type = CafFieldType.Text, MaxLength = 50, Section = "Air Pollution Control" },
+                    new() { Name = "wmethod", Label = "Method of Disposal", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Air Pollution Control" },
 
-                    new() { Name = "swairPollution", Label = "Solid Waste - Air Pollution Impact", Type = CafFieldType.Text, MaxLength = 250, Section = "Solid / Hazardous Waste" },
-                    new() { Name = "hname", Label = "Hazardous Waste Name", Type = CafFieldType.Text, MaxLength = 50, Section = "Solid / Hazardous Waste" },
+                    new() { Name = "swairPollution", Label = "Solid Waste - Air Pollution Impact", Type = CafFieldType.Text, MaxLength = 250, Validation = CafValidation.LettersOnly, Section = "Solid / Hazardous Waste" },
+                    new() { Name = "hname", Label = "Hazardous Waste Name", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Solid / Hazardous Waste" },
                     new() { Name = "hquantity", Label = "Hazardous Waste Quantity", Type = CafFieldType.Text, MaxLength = 250, Section = "Solid / Hazardous Waste" },
-                    new() { Name = "hmethod", Label = "Hazardous Waste Disposal Method", Type = CafFieldType.Text, MaxLength = 50, Section = "Solid / Hazardous Waste" },
-                    new() { Name = "hunit", Label = "Hazardous Waste Unit", Type = CafFieldType.Text, MaxLength = 50, Section = "Solid / Hazardous Waste" },
+                    new() { Name = "hmethod", Label = "Hazardous Waste Disposal Method", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "Solid / Hazardous Waste" },
+                    new() { Name = "hunit", Label = "Hazardous Waste Unit", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.Digits, Section = "Solid / Hazardous Waste" },
 
                     new() { Name = "nodg", Label = "Number of DG Sets", Type = CafFieldType.Number, Section = "DG Set & Noise Control" },
                     new() { Name = "dgcapacity", Label = "DG Set Capacity (KVA)", Type = CafFieldType.Number, Section = "DG Set & Noise Control" },
                     new() { Name = "ventht", Label = "Stack / Vent Height (Mtr)", Type = CafFieldType.Decimal, Section = "DG Set & Noise Control" },
-                    new() { Name = "buildingroof", Label = "Building Roof Type", Type = CafFieldType.Text, MaxLength = 50, Section = "DG Set & Noise Control" },
-                    new() { Name = "noisecontrol", Label = "Noise Control Measures", Type = CafFieldType.Text, MaxLength = 50, Section = "DG Set & Noise Control" },
-                    new() { Name = "otherremarks", Label = "Other Remarks", Type = CafFieldType.Text, MaxLength = 50, Section = "DG Set & Noise Control" },
+                    new() { Name = "buildingroof", Label = "Building Roof Type", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "DG Set & Noise Control" },
+                    new() { Name = "noisecontrol", Label = "Noise Control Measures", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "DG Set & Noise Control" },
+                    new() { Name = "otherremarks", Label = "Other Remarks", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly, Section = "DG Set & Noise Control" },
                 },
                 SubTables = new List<CafSubTableDef>
                 {
@@ -329,9 +329,9 @@ namespace TradeLicence.Helpers
                         DisplayName = "Raw Material Requirement",
                         Fields = new List<CafField>
                         {
-                            new() { Name = "rawmaterial", Label = "Raw Material", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "rawmaterial", Label = "Raw Material", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.LettersOnly },
                             new() { Name = "reqperday", Label = "Required / Day", Type = CafFieldType.Number },
-                            new() { Name = "waterunit", Label = "Unit", Type = CafFieldType.Text, MaxLength = 50 },
+                            new() { Name = "waterunit", Label = "Unit", Type = CafFieldType.Text, MaxLength = 50, Validation = CafValidation.Digits },
                             new() { Name = "watervalue", Label = "Value", Type = CafFieldType.Number },
                             new() { Name = "waterimported", Label = "Imported", Type = CafFieldType.YesNo, MaxLength = 15, Options = YesNo },
                         }

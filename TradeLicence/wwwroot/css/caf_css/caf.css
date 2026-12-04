@@ -1377,9 +1377,9 @@
     background-color: #fff8f7;
 }
 
-.caf-validate.is-invalid:focus {
-    box-shadow: 0 0 0 0.15rem rgba(179, 38, 30, 0.2);
-}
+    .caf-validate.is-invalid:focus {
+        box-shadow: 0 0 0 0.15rem rgba(179, 38, 30, 0.2);
+    }
 
 .caf-field-error {
     min-height: 0;
@@ -1389,7 +1389,6 @@
     color: #B3261E;
 }
 
-.caf-field-error:empty {
-    display: none;
-}
-
+    .caf-field-error:empty {
+        display: none;
+    }

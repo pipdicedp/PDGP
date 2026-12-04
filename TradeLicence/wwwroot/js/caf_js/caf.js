@@ -71,9 +71,42 @@
             return values;
         }
 
-        function hasAnyValue(values) {
-            return Object.keys(values).some(function (k) { return (values[k] || '').trim() !== ''; });
+        // Every field of a new row is mandatory and follows its format rule (same rules as the main form).
+        function ruleOf(el) {
+            var all = window.CafRules;
+            return all ? all[el.getAttribute('data-caf-rule')] : null;
         }
+
+        function labelOfInput(el) {
+            var group = el.closest('.caf-subtable-field');
+            var lab = group && group.querySelector('label');
+            return lab ? lab.textContent.replace('*', '').replace(/\s+/g, ' ').trim() : 'This field';
+        }
+
+        function rowProblems() {
+            var messages = [], first = null;
+            inputs.forEach(function (el) {
+                var rule = ruleOf(el), value = el.value.trim(), label = labelOfInput(el), message = '';
+                if (value === '') message = label + ' is required.';
+                else if (rule) message = rule.check(value, label);
+                el.classList.toggle('is-invalid', !!message);
+                if (message) { messages.push(message); if (!first) first = el; }
+            });
+            if (first) first.focus();
+            return messages;
+        }
+
+        inputs.forEach(function (el) {
+            el.addEventListener('input', function () {
+                var rule = ruleOf(el);   // looked up now: the rules are defined further down this file
+                if (rule) {
+                    var cleaned = rule.clean(el.value, el.maxLength > 0 ? el.maxLength : 0);
+                    if (cleaned !== el.value) el.value = cleaned;
+                }
+                el.classList.remove('is-invalid');
+            });
+            el.addEventListener('change', function () { el.classList.remove('is-invalid'); });
+        });
 
         function appendRow(id, values) {
             var tr = document.createElement('tr');
@@ -99,11 +132,13 @@
         }
 
         addBtn.addEventListener('click', function () {
-            var values = currentValues();
-            if (!hasAnyValue(values)) {
-                showError('Please fill in at least one field before adding.');
+            var problems = rowProblems();
+            if (problems.length) {
+                showError(problems.join(' '));
                 return;
             }
+
+            var values = currentValues();
 
             var params = new URLSearchParams();
             params.append('step', step);
@@ -207,15 +242,16 @@
     (function () {
         var form = document.getElementById('cafStepForm');
         if (!form) return;
+        form.setAttribute('novalidate', 'novalidate');   // our own messages replace the browser's one-at-a-time tooltips
         // Every ordinary input / select / textarea of the step (not the "Add row" mini-forms, not the file inputs).
         var fields = form.querySelectorAll('fieldset.tl-section:not(.caf-subtable):not(.caf-documents) .form-control');
         if (!fields.length) return;
 
         // Verhoeff checksum — the check digit at the end of every Aadhar number.
-        var D = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
-                 [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
-        var P = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
-                 [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+        var D = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7], [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+        [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3], [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]];
+        var P = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+        [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]];
         function verhoeff(digits) {
             var c = 0, rev = digits.split('').reverse();
             for (var i = 0; i < rev.length; i++) c = D[c][P[i % 8][parseInt(rev[i], 10)]];
@@ -259,24 +295,82 @@
                         ? '' : label + ' must be in the format ABCPE1234F (5 letters, 4 digits, 1 letter; the 4th letter is P, C, H, A, B, G, J, L, F or T).';
                 }
             },
-            fax: {
-                clean: function (v) { return v.replace(/[^0-9+\- ]/g, '').replace(/(?!^)\+/g, '').slice(0, 20); },
+            mobile10: {
+                clean: function (v) { return v.replace(/\D/g, '').slice(0, 10); },
                 check: function (v, label) {
-                    var digits = (v.match(/[0-9]/g) || []).length;
-                    if (!/^\+?[0-9][0-9 \-]*$/.test(v)) return label + ' may contain only digits, spaces, hyphens and a leading +.';
-                    return digits >= 8 && digits <= 15 ? '' : label + ' must have 8 to 15 digits including the STD code (for example 0413-2334455).';
+                    if (v.length !== 10) return label + ' must be exactly 10 digits.';
+                    return /^[6-9]/.test(v) ? '' : label + ' must start with 6, 7, 8 or 9.';
+                }
+            },
+            email: {
+                clean: function (v, max) { return v.replace(/\s/g, '').slice(0, max || 150); },
+                check: function (v, label) {
+                    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+                        ? '' : label + ' must be a valid e-mail address such as name@example.com (no spaces).';
+                }
+            },
+            landline10: {
+                clean: function (v) { return v.replace(/\D/g, '').slice(0, 10); },
+                check: function (v, label) {
+                    return /^[1-9][0-9]{9}$/.test(v)
+                        ? '' : label + ' must be 10 digits only: the STD code without the leading 0, then the 7-digit landline number (for example 4132238764).';
+                }
+            },
+            fax: {
+                clean: function (v) { return v.replace(/\D/g, '').slice(0, 15); },
+                check: function (v, label) {
+                    return /^[0-9]{8,15}$/.test(v)
+                        ? '' : label + ' must contain digits only, 8 to 15 digits including the STD code without the leading 0 (for example 4132238764).';
+                }
+            },
+            letters: {
+                clean: function (v) { return v.replace(/[^\p{L}\p{M} ]/gu, '').replace(/^ +/, '').replace(/ {2,}/g, ' '); },
+                check: function (v, label) {
+                    return /^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$/u.test(v)
+                        ? '' : label + ' may contain only letters and spaces (no numbers or special characters).';
+                }
+            },
+            name: {
+                clean: function (v) { return v.replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(/^ +/, '').replace(/ {2,}/g, ' '); },
+                check: function (v, label) {
+                    return /^[\p{L}\p{M}\p{N}]+( [\p{L}\p{M}\p{N}]+)*$/u.test(v)
+                        ? '' : label + ' may contain only letters, digits and spaces (no special characters).';
+                }
+            },
+            digits: {
+                clean: function (v, max) { return v.replace(/\D/g, '').slice(0, max || 9); },
+                check: function (v, label) {
+                    return /^[0-9]+$/.test(v) ? '' : label + ' must contain digits only (no letters, spaces or symbols).';
+                }
+            },
+            decimal: {
+                // digits plus one decimal point, at most 2 decimal places
+                clean: function (v, max) {
+                    var t = v.replace(/[^0-9.]/g, ''), i = t.indexOf('.');
+                    if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, '').slice(0, 2);
+                    return t.slice(0, max || 15);
+                },
+                check: function (v, label) {
+                    return /^[0-9]+(\.[0-9]{1,2})?$/.test(v)
+                        ? '' : label + ' must be a number: digits with an optional decimal point and at most 2 decimal places (for example 12.5).';
                 }
             }
         };
 
+        window.CafRules = RULES;   // the add-row forms of the sub-tables reuse these rules
+
         function errBox(el) { return document.getElementById('caf_err_' + el.name); }
 
-        // "Section: Label" so repeated labels (State, Address Line 1 ...) can be told apart in the message list.
-        function labelOf(el) {
-            var given = el.getAttribute('data-caf-label');
-            if (given) return given;
+        function plainLabel(el) {
             var lab = form.querySelector('label[for="' + el.id + '"]');
-            var text = lab ? lab.textContent.replace('*', '').replace(/\s+/g, ' ').trim() : 'This field';
+            return lab ? lab.textContent.replace('*', '').replace(/\s+/g, ' ').trim() : 'This field';
+        }
+
+        // Labels such as "State" or "Pincode" repeat across sections, so those get "Section: Label".
+        function labelOf(el) {
+            var text = plainLabel(el), same = 0;
+            Array.prototype.forEach.call(fields, function (o) { if (plainLabel(o) === text) same++; });
+            if (same < 2) return text;
             var set = el.closest('fieldset');
             var legend = set && set.querySelector('legend');
             var section = legend ? legend.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -307,7 +401,7 @@
             // Block characters that can never be valid, including pasted text.
             el.addEventListener('input', function () {
                 if (rule) {
-                    var cleaned = rule.clean(el.value);
+                    var cleaned = rule.clean(el.value, el.maxLength > 0 ? el.maxLength : 0);
                     if (cleaned !== el.value) el.value = cleaned;
                 }
                 if (el.classList.contains('is-invalid')) validate(el);   // clear the message as soon as it is fixed
@@ -348,7 +442,7 @@
                     icon: 'error',
                     title: 'Please correct the highlighted fields',
                     html: '<ul style="text-align:left;margin:0;padding-left:1.1em;">' +
-                          messages.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>',
+                        messages.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>',
                     confirmButtonColor: '#1a3a52'
                 });
             } else {

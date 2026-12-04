@@ -95,23 +95,38 @@
                                 <span class="caf-required">*</span>
                             </label>
 
-                            @if (f.Validation != CafValidation.None)
+                            @if (CafFieldValidator.Effective(f) != CafValidation.None)
                             {
-                                var rule = CafFieldValidator.RuleName(f.Validation);
+                                var eff = CafFieldValidator.Effective(f);
+                                var rule = CafFieldValidator.RuleName(eff);
                                 var err = FieldError(f.Name);
+                                var cls = "form-control caf-validate" + (err.Length > 0 ? " is-invalid" : "");
+                                var maxLen = CafFieldValidator.MaxLen(f, eff);
 
-                                <input id="caf_@f.Name"
-                                       name="@f.Name"
-                                       type="text"
-                                       inputmode="@(CafFieldValidator.IsDigitsOnly(f.Validation) ? "numeric" : "text")"
-                                       autocomplete="off"
-                                       maxlength="@f.MaxLength"
-                                       placeholder="@CafFieldValidator.Example(f.Validation)"
-                                       class="@("form-control caf-validate" + (err.Length > 0 ? " is-invalid" : ""))"
-                                       required
-                                       data-caf-rule="@rule"
-                                       data-caf-label="@(f.Validation == CafValidation.Pincode ? null : f.Label)"
-                                       value="@(f.Type == CafFieldType.Number ? ValuePlain(f.Name) : Val(f.Name))" />
+                                if (f.Type == CafFieldType.TextArea)
+                                {
+                                    <textarea id="caf_@f.Name"
+                                              name="@f.Name"
+                                              rows="2"
+                                              maxlength="@maxLen"
+                                              class="@cls"
+                                              required
+                                              data-caf-rule="@rule">@Val(f.Name)</textarea>
+                                }
+                                else
+                                {
+                                    <input id="caf_@f.Name"
+                                           name="@f.Name"
+                                           type="text"
+                                           inputmode="@CafFieldValidator.InputMode(eff)"
+                                           autocomplete="off"
+                                           maxlength="@maxLen"
+                                           placeholder="@CafFieldValidator.Example(eff)"
+                                           class="@cls"
+                                           required
+                                           data-caf-rule="@rule"
+                                           value="@(f.Type == CafFieldType.Number ? ValuePlain(f.Name) : Val(f.Name))" />
+                                }
 
                                 <div class="caf-field-error" id="caf_err_@f.Name" role="alert">@err</div>
                             }
@@ -256,6 +271,7 @@
 
                             <label>
                                 @f.Label
+                                <span class="caf-required">*</span>
                             </label>
 
                             @if (f.Type == CafFieldType.Select ||
@@ -287,26 +303,17 @@
 
                                 </select>
                             }
-                            else if (f.Type == CafFieldType.Number)
-                            {
-                                <input type="number"
-                                       step="1"
-                                       class="form-control caf-sub-input"
-                                       data-field="@f.Name" />
-                            }
-                            else if (f.Type == CafFieldType.Decimal)
-                            {
-                                <input type="number"
-                                       step="@f.DecimalStep"
-                                       class="form-control caf-sub-input"
-                                       data-field="@f.Name" />
-                            }
                             else
                             {
+                                var subEff = CafFieldValidator.Effective(f);
+
                                 <input type="text"
+                                       inputmode="@CafFieldValidator.InputMode(subEff)"
+                                       autocomplete="off"
+                                       maxlength="@CafFieldValidator.MaxLen(f, subEff)"
                                        class="form-control caf-sub-input"
-                                       maxlength="@f.MaxLength"
-                                       data-field="@f.Name" />
+                                       data-field="@f.Name"
+                                       data-caf-rule="@CafFieldValidator.RuleName(subEff)" />
                             }
 
                         </div>

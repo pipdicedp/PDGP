@@ -298,11 +298,13 @@ namespace TradeLicence.Controllers
             if (!await _service.BasicDetailsExistAsync(loginId.Value))
                 return BadRequest(new { error = "Please save Basic Details first." });
 
-            var hasAnyValue = subDef.Fields.Any(f => !string.IsNullOrWhiteSpace(form[f.Name].ToString()));
-            if (!hasAnyValue)
-                return BadRequest(new { error = "Please fill in at least one field before adding." });
-
             var posted = subDef.Fields.ToDictionary(f => f.Name, f => (string?)form[f.Name].ToString());
+
+            // Every field of the row is mandatory and follows its format rule. Never trust the browser-side check alone.
+            var rowErrors = CafFieldValidator.ValidateFields(subDef.Fields, posted, f => f.Label);
+            if (rowErrors.Count > 0)
+                return BadRequest(new { error = string.Join(" ", rowErrors.Values) });
+
             var row = await _service.AddSubRowAsync(subDef, loginId.Value, posted);
 
             return Ok(new { success = true, id = row.Id, values = row.Values });
