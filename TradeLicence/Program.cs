@@ -35,6 +35,8 @@ builder.Services.AddScoped<TradeLicence.Repositories.ApplicationRepository>();
 builder.Services.AddScoped<ICafDepartmentProvider, StaticCafDepartmentProvider>();
 // CAF certificate template - swap this one line when the final certificate format is ready
 builder.Services.AddSingleton<TradeLicence.Interfaces.ICafCertificateGenerator, TradeLicence.Services.TradeLicenceStyleCafCertificateGenerator>();
+builder.Services.Configure<TradeLicence.Sso.SsoOptions>(builder.Configuration.GetSection("Sso"));
+builder.Services.AddSingleton<TradeLicence.Sso.ISsoTokenService, TradeLicence.Sso.SsoTokenService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -46,6 +48,8 @@ builder.Services.AddDbContext<ElectricityApplicationDbContext>(options =>
 builder.Services.AddDbContext<FirmRegistrationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<SocietyRegistrationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<PortalCatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDistributedMemoryCache();   // required by session

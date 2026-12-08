@@ -1,0 +1,225 @@
+/* Dashboard: the two sections ("In Services" / "Site to Site Services") and their card extras.
+   Loads after dashboard.css and only adds - it changes nothing that file defines.
+   Palette: navy #1a3a52, blue #1D4E89, green #1D6E3E, gold #D4A017. */
+
+.dash-section {
+    margin-bottom: 34px;
+}
+
+.dash-section-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(20, 40, 60, .12);
+}
+
+.dash-section-in {
+    background: linear-gradient(135deg, #1a3a52, #26506f);
+}
+
+.dash-section-site {
+    background: linear-gradient(135deg, #1D4E89, #2f6db5);
+}
+
+.dash-section-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: rgba(255, 255, 255, .16);
+    border-radius: 12px;
+}
+
+.dash-section-text {
+    flex: 1;
+}
+
+    .dash-section-text h3 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .dash-section-text p {
+        margin: 2px 0 0;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, .85);
+    }
+
+.dash-section-count {
+    min-width: 36px;
+    padding: 4px 12px;
+    text-align: center;
+    font-weight: 700;
+    background: #D4A017;
+    color: #1a3a52;
+    border-radius: 20px;
+}
+
+.dash-dept {
+    display: inline-block;
+    margin: -4px 0 8px;
+    padding: 2px 10px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #1a3a52;
+    background: #e6f0f5;
+    border-radius: 12px;
+}
+
+.dash-tag {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 2px 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 12px;
+}
+
+.dash-tag-secure {
+    background: #DCF3E4;
+    color: #1D6E3E;
+}
+
+.dash-tag-link {
+    background: #FCF3D9;
+    color: #7a5a00;
+}
+
+.dashboard-cards .dashboard-card {
+    position: relative;
+}
+
+.dash-empty {
+    text-align: center;
+    color: #6b7686;
+    font-size: 0.9rem;
+    margin: 6px 0 0;
+}
+
+.dashboard-count {
+    text-align: center;
+}
+
+/* ---------- banner: header only (the two chips replace the old search box) ---------- */
+.dash-banner-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.dash-chip {
+    padding: 7px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+/* ---------- section heading tools: search | count | arrow ---------- */
+.dash-section-head {
+    flex-wrap: wrap;
+}
+
+.dash-section-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.dash-section-search {
+    width: 210px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    color: #1a3a52;
+    background: #fff;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    outline: none;
+}
+
+    .dash-section-search::placeholder {
+        color: #8a92a3;
+    }
+
+    .dash-section-search:focus {
+        border-color: #D4A017;
+        box-shadow: 0 0 0 3px rgba(212, 160, 23, .3);
+    }
+
+.dash-toggle {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgba(255, 255, 255, .16);
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+    .dash-toggle:hover {
+        background: rgba(255, 255, 255, .3);
+    }
+
+    .dash-toggle:focus-visible {
+        outline: 2px solid #D4A017;
+        outline-offset: 2px;
+    }
+
+    .dash-toggle i {
+        transition: transform .25s ease;
+    }
+
+    .dash-toggle.open i {
+        transform: rotate(180deg);
+    }
+/* arrow flips up while the section is open */
+
+/* ---------- collapsible body ---------- */
+.dash-section-body[hidden] {
+    display: none;
+}
+
+.dash-section-body {
+    animation: dashOpen .25s ease;
+}
+
+@keyframes dashOpen {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .dash-section-tools {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .dash-section-search {
+        flex: 1;
+        width: auto;
+    }
+}
