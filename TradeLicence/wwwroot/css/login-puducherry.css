@@ -221,16 +221,18 @@
     min-height: 84px;
     gap: 8px;
     padding: 11px 11px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.055);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    background: rgba(10, 30, 50, 0.28);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
 }
 
 .tl-lx-page .tl-lx2-service:hover {
     border-color: var(--py-gold-light);
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(10, 30, 50, 0.42);
+    transform: translateY(-2px);
 }
 
 .tl-lx-page .tl-lx2-service-icon {
@@ -284,19 +286,18 @@
    --------------------------------------------------------------------- */
 
 .tl-lx-page .tl-lx2-form-side {
-    background-color: var(--py-ivory);
-    background-image:
-        radial-gradient(rgba(16, 47, 74, 0.055) 1px, transparent 1px),
-        radial-gradient(110% 80% at 92% 4%, rgba(212, 160, 23, 0.16), transparent 62%);
-    background-size: 22px 22px, 100% 100%;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-left: none;
+    box-shadow: none;
 }
 
 .tl-lx-page.tl-lx-officer .tl-lx2-form-side {
-    background-color: var(--py-ivory);
-    background-image:
-        repeating-linear-gradient(45deg, rgba(16, 47, 74, 0.025) 0 2px, transparent 2px 16px),
-        radial-gradient(100% 80% at 92% 0%, rgba(155, 91, 59, 0.16), transparent 60%);
-    background-size: auto, 100% 100%;
+    background: transparent;
+    border-left: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* The old rings/diagonal silk were designed for a dark panel. */
@@ -306,66 +307,73 @@
 }
 
 .tl-lx-page .tl-lx2-card {
-    max-width: 452px;
-    padding: 38px 40px 30px;
-    border: 1px solid var(--py-line);
-    border-top: 3px solid var(--py-accent);
-    border-radius: 20px;
-    background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF8 72%, #FBF7EE 100%);
+    max-width: 446px;
+    padding: 34px 36px 28px;
+    border: 1px solid rgba(226, 220, 204, 0.95);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.96);
     box-shadow:
-        0 0 0 7px rgba(255, 255, 255, 0.42),
-        0 32px 72px rgba(8, 24, 40, 0.22);
+        0 24px 60px rgba(18, 38, 28, 0.24),
+        0 6px 18px rgba(18, 38, 28, 0.10);
+    overflow: visible;
 }
 
-.tl-lx-page.tl-lx-officer .tl-lx2-card {
-    border-top-color: var(--py-accent);
+/* Top accent bar inspired by Matrimandir: golden dome + garden greens */
+.tl-lx-page .tl-lx2-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 24px;
+    right: 24px;
+    height: 4px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, #D4A017 0%, #EBC45A 30%, #8FAF72 62%, #4E8A63 100%);
+    display: block;
 }
 
-/* Retire the old floating officer seal; the new emblem is in the markup. */
 .tl-lx-page.tl-lx-officer .tl-lx2-card::before {
-    display: none;
+    background: linear-gradient(90deg, #8B532F 0%, #C08A52 35%, #8A8F7A 70%, #4A5A6A 100%);
 }
 
 .tl-lx-page .tl-lx2-card::after {
-    border-radius: 0 20px 0 100%;
-    background: radial-gradient(circle at 100% 0, var(--py-accent-soft), transparent 72%);
+    display: none;
 }
 
-/* A colonial arch emblem, centred above the card heading. */
+/* A refined arch emblem, centred above the card heading. */
 .tl-login-emblem {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 52px;
-    margin: 0 auto 16px;
-    border: 1px solid rgba(212, 160, 23, 0.62);
-    border-top-left-radius: 26px;
-    border-top-right-radius: 26px;
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-    background: linear-gradient(180deg, #153C5B, #0B2238);
-    color: #F4D897;
-    font-size: 1.02rem;
+    width: 52px;
+    height: 56px;
+    margin: 2px auto 14px;
+    border: 1px solid rgba(201, 151, 26, 0.55);
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    background: linear-gradient(180deg, #1C4A3A 0%, #123A5A 100%);
+    color: #F5DE9A;
+    font-size: 1.08rem;
     box-shadow:
-        0 12px 24px rgba(12, 40, 66, 0.26),
-        inset 0 0 0 4px rgba(255, 255, 255, 0.04);
+        0 10px 22px rgba(12, 40, 50, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .tl-login-emblem::after {
     content: "";
     position: absolute;
-    left: 9px;
-    right: 9px;
-    bottom: 6px;
+    left: 10px;
+    right: 10px;
+    bottom: 7px;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--py-gold-light), transparent);
+    background: linear-gradient(90deg, transparent, rgba(245, 222, 154, 0.9), transparent);
 }
 
 .tl-lx-page.tl-lx-officer .tl-login-emblem {
-    border-color: rgba(183, 126, 62, 0.7);
-    background: linear-gradient(180deg, #453027, #211B1B);
+    border-color: rgba(183, 126, 62, 0.6);
+    background: linear-gradient(180deg, #5A3E30 0%, #2E2A2A 100%);
     color: #EBCB96;
 }
 
@@ -390,11 +398,12 @@
 
 .tl-lx-page .tl-lx2-signin-label {
     display: block;
-    color: #9A6E12;
-    font-size: 0.64rem;
+    color: #7A6A3A;
+    font-size: 0.67rem;
     font-weight: 700;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.18em;
     text-align: center;
+    text-transform: uppercase;
 }
 
 .tl-lx-page.tl-lx-officer .tl-lx2-signin-label {
@@ -402,19 +411,19 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
-    color: #8B532F;
+    color: #7A5A46;
 }
 
 .tl-lx-page .tl-lx2-heading,
 .tl-lx-page.tl-lx-pro .tl-lx2-heading {
     display: block;
     margin: 8px 0 0;
-    font-family: 'Cormorant Garamond', 'Source Serif 4', Georgia, serif;
-    font-size: 2.05rem;
-    font-weight: 600;
-    line-height: 1.12;
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.18;
     letter-spacing: -0.01em;
-    color: var(--py-ink);
+    color: #16324A;
     text-align: center;
 }
 
@@ -422,11 +431,11 @@
 .tl-lx-page.tl-lx-officer .tl-lx2-heading::after {
     content: "";
     display: block;
-    width: 56px;
-    height: 2px;
+    width: 64px;
+    height: 3px;
     margin: 12px auto 0;
     border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--py-accent), transparent);
+    background: linear-gradient(90deg, #C9971A 0%, #D9B44A 45%, #5E8A64 100%);
 }
 
 .tl-lxp-heading-icon {
@@ -465,10 +474,10 @@
 
 .tl-lx-page .tl-lx2-field label {
     margin-bottom: 7px;
-    color: #2B445C;
-    font-size: 0.66rem;
+    color: #344B5E;
+    font-size: 0.67rem;
     font-weight: 700;
-    letter-spacing: 0.13em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 
@@ -477,40 +486,40 @@
     left: 0;
     width: 46px;
     height: 46px;
-    border: 1px solid #DCD3C1;
+    border: 1px solid #D7DFE6;
     border-right: 0;
     border-radius: 10px 0 0 10px;
-    background: linear-gradient(135deg, #F8F4EA, #EFE7D6);
-    color: #8A6410;
+    background: #F4F7F9;
+    color: #4F7A67;
     font-size: 0.88rem;
 }
 
 .tl-lx-page.tl-lx-officer .tl-lx2-control > i {
-    color: #8B532F;
+    color: #6A5A52;
 }
 
 .tl-lx-page .tl-lx2-card .tl-lx2-field input.tl-lx2-input {
     height: 46px;
-    border: 1px solid #DCD3C1;
+    border: 1px solid #D7DFE6;
     border-left: 0;
     border-radius: 0 10px 10px 0;
-    background: #FFFDF8;
-    color: var(--py-ink);
-    font-weight: 700;
+    background: #FBFCFD;
+    color: #16324A;
+    font-weight: 600;
     font-size: 0.88rem;
     padding: 10px 44px 10px 55px;
     box-shadow: inset 0 1px 2px rgba(15, 36, 56, 0.03);
 }
 
 .tl-lx-page .tl-lx2-card .tl-lx2-field input.tl-lx2-input:focus {
-    border-color: #C79A28;
+    border-color: #5E8A72;
     background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(212, 160, 23, 0.16);
+    box-shadow: 0 0 0 4px rgba(94, 138, 114, 0.12);
 }
 
 .tl-lx-page.tl-lx-officer .tl-lx2-card .tl-lx2-field input.tl-lx2-input:focus {
-    border-color: #B27A32;
-    box-shadow: 0 0 0 4px rgba(178, 122, 50, 0.16);
+    border-color: #7A6A60;
+    box-shadow: 0 0 0 4px rgba(122, 106, 96, 0.12);
 }
 
 .tl-lx-page .tl-lx2-card .tl-lx2-field input.tl-lx2-input::placeholder {
@@ -549,14 +558,15 @@
     flex: 0 0 52px;
     width: 52px;
     height: 52px;
-    border: 1px solid #DCD3C1;
+    border: 1px solid #D7DFE6;
     border-radius: 10px;
-    background: #F8F4EA;
-    color: #8A6410;
+    background: #F4F7F9;
+    color: #3F6F5E;
 }
 
 .tl-lx-page .tl-lx2-card .tl-lx2-captcha-refresh:hover {
-    background: #EFE7D6;
+    background: #EAF1EE;
+    color: #1F5C4A;
 }
 
 .tl-lx-page .tl-lxp-captcha-hint {
@@ -574,34 +584,35 @@
     position: relative;
     overflow: hidden;
     height: 48px;
-    margin-top: 8px;
-    border: 1px solid rgba(240, 210, 138, 0.66);
+    margin-top: 10px;
+    border: 1px solid rgba(21, 66, 54, 0.25);
     border-radius: 10px;
-    background: linear-gradient(135deg, #173E5E 0%, #0E2C46 58%, #0A2136 100%);
-    color: #FFF7E4;
-    font-size: 0.85rem;
+    background: linear-gradient(135deg, #1F5C4A 0%, #184C63 100%);
+    color: #FFFFFF;
+    font-size: 0.9rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-transform: none;
     box-shadow:
-        0 14px 28px rgba(10, 33, 54, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.13);
+        0 10px 22px rgba(20, 60, 70, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .tl-lx-page.tl-lx-officer .tl-lx2-submit {
-    background: linear-gradient(135deg, #4A3529 0%, #2B2524 60%, #1C1B1E 100%);
-    border-color: rgba(233, 201, 141, 0.6);
+    background: linear-gradient(135deg, #5A3E30 0%, #344454 100%);
+    border-color: rgba(90, 62, 48, 0.3);
 }
 
 .tl-lx-page .tl-lx2-submit:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
+    filter: brightness(1.04);
     box-shadow:
-        0 18px 34px rgba(10, 33, 54, 0.27),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        0 14px 28px rgba(20, 60, 70, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .tl-lx-page .tl-lx2-submit i {
-    color: var(--py-gold-light);
+    color: #F2D98A;
 }
 
 .tl-lx-page .tl-lx2-forgot {
@@ -609,14 +620,19 @@
 }
 
 .tl-lx-page .tl-lx2-forgot a {
-    color: #8A6410;
-    font-size: 0.77rem;
-    font-weight: 700;
+    color: #2F6B5A;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.tl-lx-page .tl-lx2-forgot a:hover {
+    color: #184C63;
+    text-decoration: underline;
 }
 
 .tl-lx-page .tl-lx2-divider {
-    margin: 20px 0 13px;
-    color: #94A0AC;
+    margin: 20px 0 14px;
+    color: #7F8D99;
     font-size: 0.68rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -624,23 +640,24 @@
 
 .tl-lx-page .tl-lx2-divider::before,
 .tl-lx-page .tl-lx2-divider::after {
-    background: #E6DCC8;
+    background: #DCE5EC;
 }
 
 .tl-lx-page .tl-lx2-register {
     height: 46px;
-    border: 1px solid #C7BCA6;
+    border: 1px solid #C9D7D1;
     border-radius: 10px;
-    background: #FBF7EE;
-    color: var(--py-ink);
-    font-size: 0.82rem;
-    letter-spacing: 0.03em;
+    background: #F7FAF9;
+    color: #1F4D5F;
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .tl-lx-page .tl-lx2-register:hover {
-    border-color: var(--py-accent);
-    background: #F5ECD8;
-    color: #6E4B08;
+    border-color: #5E8A72;
+    background: #EEF5F2;
+    color: #184C3E;
 }
 
 .tl-lx-page .tl-lx2-secure {
@@ -765,41 +782,53 @@
 }
 
 /* =====================================================================
-   5. CLEAR PHOTO BACKDROP — final override
+   5. AUROVILLE PHOTO BACKDROP — clear, viewable image
    ---------------------------------------------------------------------
-   Both login pages now use a clean navy gradient instead of a photograph.
-   The arch frame, typography and sign-in card are unchanged. Placed last
-   so it beats every background declaration in login.css, including the
-   page-specific .tl-lx-pro / .tl-lx-officer rules.
+   Both login pages (citizen and official) use the Auroville image as the
+   shared backdrop. Overlay is kept very light so the photograph remains
+   clear and the form side is styled to sit naturally over the image.
    ===================================================================== */
 
 .tl-lx-page .tl-lx2-shell,
 .tl-lx-page.tl-lx-pro .tl-lx2-shell,
 .tl-lx-page.tl-lx-officer .tl-lx2-shell {
     background-color: #0A2438;
-    background-image: linear-gradient(145deg, #123A58 0%, #0A2438 52%, #071A2C 100%);
+    background-image: url('../Images/Matrimandir_Auroville.jpg');
+    background-position: center 45%;
+    background-size: cover;
+    background-repeat: no-repeat;
 }
 
-/* The old blurred photograph layer is no longer needed. */
+/* Keep the photo layer disabled; the shell itself carries the image. */
 .tl-lx-page .tl-lx2-shell::before {
     display: none;
 }
 
-/* Softer scrim now that there is no image to protect text from. */
+/* Even, light overlay so the same Auroville image shows clearly across the whole shell. */
 .tl-lx-page .tl-lx2-shell::after {
-    background:
-        radial-gradient(80% 70% at 12% 0%, rgba(240, 210, 138, 0.12) 0%, transparent 55%),
-        linear-gradient(135deg, rgba(7, 26, 44, 0.08) 0%, rgba(3, 12, 22, 0.34) 100%);
-    box-shadow: inset 0 0 120px 18px rgba(2, 8, 15, 0.2);
+    background: linear-gradient(180deg, rgba(10, 28, 42, 0.12) 0%, rgba(10, 28, 42, 0.22) 100%);
+    box-shadow: none;
 }
 
-/* Stacked layout used to restore the photo on .tl-lx2-photo. */
+/* Stacked layout: keep the same Auroville image on the whole shell (no separate image). */
 @media (max-width: 1000px) {
     .tl-lx-page .tl-lx2-photo,
     .tl-lx-page.tl-lx-pro .tl-lx2-photo,
     .tl-lx-page.tl-lx-officer .tl-lx2-photo {
-        background-color: #0A2438;
-        background-image: linear-gradient(160deg, #123A58 0%, #0A2438 60%, #071A2C 100%);
+        background: transparent;
+    }
+
+    .tl-lx-page .tl-lx2-photo::after {
+        content: none;
+    }
+
+    .tl-lx-page .tl-lx2-form-side,
+    .tl-lx-page.tl-lx-officer .tl-lx2-form-side {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-left: 0;
+        border-top: none;
     }
 }
 
