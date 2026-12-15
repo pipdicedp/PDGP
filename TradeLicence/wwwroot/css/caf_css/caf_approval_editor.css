@@ -1,0 +1,83 @@
+/* Approval-document editor (CafDepartmentOfficer/ApprovalDocument) */
+
+.aed-toolbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px 12px; margin: 12px 0;
+    background: #fff; border: 1px solid #d5dbe5; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(16, 36, 70, .08);
+}
+.aed-tool {
+    min-width: 34px; height: 34px; padding: 0 8px;
+    border: 1px solid #cfd6e2; border-radius: 6px; background: #f6f8fb; color: #1f2d44;
+    cursor: pointer; font-size: 14px;
+}
+.aed-tool:hover { background: #e8eef8; }
+.aed-tool-text { font-size: 13px; }
+.aed-tool-danger { color: #b3261e; }
+.aed-sep { width: 1px; height: 22px; background: #d5dbe5; margin: 0 4px; }
+.aed-spacer { flex: 1 1 auto; }
+.aed-status { font-size: 13px; color: #5b6b82; }
+.aed-status-dirty { color: #9a6700; font-weight: 600; }
+.aed-status-error { color: #b3261e; font-weight: 600; }
+
+/* grey desk, white A4 sheet */
+.aed-paper-wrap { background: #e9edf3; padding: 24px 12px; border-radius: 10px; overflow-x: auto; }
+.aed-paper {
+    box-sizing: border-box;
+    width: 21cm; max-width: 100%; min-height: 29.7cm; margin: 0 auto;
+    padding: 2cm;
+    background: #fff; color: #111;
+    box-shadow: 0 4px 18px rgba(16, 36, 70, .18);
+    font-family: Lato, "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.35;
+}
+
+.aed-block {
+    display: flex; gap: 8px; margin-bottom: 7px;
+    border-radius: 3px; outline: 1px dashed transparent; outline-offset: 3px;
+}
+.aed-block-active { outline-color: #6f9be8; }
+.aed-cell {
+    min-height: 1.35em; flex: 1 1 0; min-width: 0;
+    white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
+}
+.aed-cell:focus { outline: none; background: #f4f8ff; }
+[contenteditable="true"].aed-cell:hover { background: #fafcff; }
+
+/* kind cols: table-like rows (licence), optional grid borders; alignment from the block */
+.aed-kind-cols { gap: 0; }
+.aed-kind-cols[data-bordered="true"] .aed-cell { border: .5pt solid #8a8a8a; padding: 3px 4px; }
+.aed-kind-cols[data-align="center"] .aed-cell { text-align: center; }
+.aed-kind-cols[data-align="right"] .aed-cell { text-align: right; }
+.aed-kind-cols[data-align="justify"] .aed-cell { text-align: justify; }
+.aed-kind-pagebreak { cursor: pointer; }
+.aed-pagebreak { flex: 1; text-align: center; font-size: 10pt; color: #6b7a90; border-top: 1px dashed #9aa7ba; border-bottom: 1px dashed #9aa7ba; padding: 4px 0; margin: 10px 0; user-select: none; }
+
+/* kind p: alignment + indent come from the block's data attributes */
+.aed-kind-p[data-align="left"] .aed-cell { text-align: left; }
+.aed-kind-p[data-align="center"] .aed-cell { text-align: center; }
+.aed-kind-p[data-align="right"] .aed-cell { text-align: right; }
+.aed-kind-p[data-align="justify"] .aed-cell { text-align: justify; }
+.aed-kind-p[data-indent="1"] { margin-left: 28pt; }
+.aed-kind-p[data-indent="2"] { margin-left: 56pt; }
+.aed-kind-p[data-indent="3"] { margin-left: 84pt; }
+
+/* kind split: two equal columns, second right-aligned */
+.aed-kind-split .aed-cell-b { text-align: right; }
+
+/* kind label: narrow label column + justified body (same 36pt as the PDF) */
+.aed-kind-label { gap: 0; }
+.aed-kind-label .aed-cell-label { flex: 0 0 36pt; }
+.aed-kind-label .aed-cell-body { text-align: justify; }
+
+/* PDF preview modal */
+.aed-modal {
+    position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
+    background: rgba(10, 20, 40, .55); padding: 16px;
+}
+.aed-modal-box { display: flex; flex-direction: column; width: min(960px, 100%); height: 92vh; background: #fff; border-radius: 10px; overflow: hidden; }
+.aed-modal-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #14305c; color: #fff; font-weight: 600; }
+.aed-modal-close { border: 0; background: transparent; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.aed-modal-box iframe { flex: 1 1 auto; width: 100%; border: 0; }
+
+@media (max-width: 800px) { .aed-paper { padding: 1cm; } }

@@ -36,5 +36,11 @@
         /// say "No officers found". On approval the applicant can download the TCP NOC.
         /// </summary>
         public const string TownAndCountryPlanningDepartment = "Town & Country Planning";
+
+        /// <summary>
+        /// Officers.Department value for the Water department's officers. On approval the applicant can
+        /// download the Water "Letter for Commencement of Work".
+        /// </summary>
+        public const string WaterDepartment = "Water";
     }
 }

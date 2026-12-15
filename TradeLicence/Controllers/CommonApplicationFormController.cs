@@ -38,16 +38,21 @@ namespace TradeLicence.Controllers
     public class CommonApplicationFormController : Controller
     {
         private readonly ICafFormService _service;
+        private readonly ICafLookupService _lookups;
         private readonly ILogger<CommonApplicationFormController> _logger;
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly TradeLicence.Services.CafApprovalDocumentService _approvalDocs;
 
-        public CommonApplicationFormController(ICafFormService service, ILogger<CommonApplicationFormController> logger, ApplicationDbContext context, IWebHostEnvironment env)
+        public CommonApplicationFormController(ICafFormService service, ICafLookupService lookups, ILogger<CommonApplicationFormController> logger, ApplicationDbContext context, IWebHostEnvironment env,
+                                               TradeLicence.Services.CafApprovalDocumentService approvalDocs)
         {
             _service = service;
+            _lookups = lookups;
             _logger = logger;
             _context = context;
             _env = env;
+            _approvalDocs = approvalDocs;
         }
 
         private long? GetLoginId()
@@ -144,6 +149,10 @@ namespace TradeLicence.Controllers
 
             // Format rules (Aadhaar, PAN, mobile, ...). Never trust the browser-side check alone.
             var fieldErrors = CafFieldValidator.ValidateStep(stepDef, posted);
+
+            // Dropdowns fed by the mst_* master tables: the value must really be one of the table's entries.
+            foreach (var kv in await _lookups.ValidateAsync(stepDef.Fields.Where(f => !fieldErrors.ContainsKey(f.Name)), posted, LookupLabel))
+                fieldErrors[kv.Key] = kv.Value;
             if (fieldErrors.Count > 0)
             {
                 var invalidVm = await BuildViewModelAsync(stepDef, loginId.Value, basicExists);
@@ -302,6 +311,8 @@ namespace TradeLicence.Controllers
 
             // Every field of the row is mandatory and follows its format rule. Never trust the browser-side check alone.
             var rowErrors = CafFieldValidator.ValidateFields(subDef.Fields, posted, f => f.Label);
+            foreach (var kv in await _lookups.ValidateAsync(subDef.Fields.Where(f => !rowErrors.ContainsKey(f.Name)), posted, f => f.Label))
+                rowErrors[kv.Key] = kv.Value;
             if (rowErrors.Count > 0)
                 return BadRequest(new { error = string.Join(" ", rowErrors.Values) });
 
@@ -425,24 +436,9 @@ namespace TradeLicence.Controllers
             if (forward == null || forward.Status != "Approved" || !CafApprovalPdfBuilder.HasApproval(forward.Department))
                 return NotFound();
 
-            // Town & Country Planning issues a scanned Site Clearance certificate (image), not a generated PDF.
-            // Reached only after the department's 4-stage workflow ended in Approved (checked above).
-            if (string.Equals(forward.Department?.Trim(), CafWorkflowConfig.TownAndCountryPlanningDepartment, StringComparison.OrdinalIgnoreCase))
-            {
-                var certPath = Path.Combine(_env.ContentRootPath, "Certificates", "Site_clearance_certificate.jpeg");
-                if (!System.IO.File.Exists(certPath)) return NotFound();
-                return PhysicalFile(certPath, "image/jpeg", $"CAF_{loginId.Value}_SiteClearance_Certificate.jpeg");
-            }
-
-            var step = CafFormMetadata.ByNumber(CafFormMetadata.MinStep);
-            if (step == null) return NotFound();
-            var main = await _service.LoadMainRowAsync(step, loginId.Value);
-
-            var bytes = CafApprovalPdfBuilder.Build(
-                forward.Department,
-                loginId.Value.ToString(),
-                forward.ModifiedDate ?? forward.ForwardedDate,
-                main);
+            // The letter as the department's GM left it when he approved (or the generated one if he never edited it),
+            // rendered to a PDF the applicant cannot edit.
+            var bytes = await _approvalDocs.RenderPdfAsync(forward);
 
             return File(bytes, "application/pdf",
                 $"CAF_{loginId.Value}_{CafApprovalPdfBuilder.FileTag(forward.Department)}_Approval.pdf");
@@ -625,6 +621,10 @@ namespace TradeLicence.Controllers
             return vm;
         }
 
+        // "Communication Address: State" — labels such as State/District repeat across sections.
+        private static string LookupLabel(CafField f) =>
+            string.IsNullOrEmpty(f.Section) ? f.Label : $"{f.Section}: {f.Label}";
+
         private async Task<CafStepViewModel> BuildViewModelAsync(CafStepDef stepDef, long loginId, bool basicExists)
         {
             var vm = new CafStepViewModel
@@ -634,6 +634,12 @@ namespace TradeLicence.Controllers
                 BasicDetailsExist = basicExists,
                 Values = await _service.LoadMainRowAsync(stepDef, loginId)
             };
+
+            // dropdown lists for every field of this step that is backed by a master table (main + sub-table fields)
+            vm.Lookups = await _lookups.GetManyAsync(
+                stepDef.Fields.Concat(stepDef.SubTables.SelectMany(s => s.Fields))
+                              .Where(f => !string.IsNullOrEmpty(f.Lookup))
+                              .Select(f => f.Lookup!));
 
             if (stepDef.Documents.Count > 0)
             {

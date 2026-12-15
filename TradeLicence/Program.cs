@@ -62,11 +62,17 @@ builder.Services.AddScoped<ITradeLicenceService, TradeLicenceService>();
 
 builder.Services.AddScoped<IFileEncryptionService, FileEncryptionService>();
 
+builder.Services.AddScoped<TradeLicence.Interfaces.ICafLookupService, TradeLicence.Services.CafLookupService>();
+
 builder.Services.AddScoped<TradeLicence.Interfaces.ICafFormService, TradeLicence.Services.CafFormService>();
 
 builder.Services.AddScoped<TradeLicence.Repositories.ApplicationRepository>();
 
 builder.Services.AddScoped<ICafDepartmentProvider, StaticCafDepartmentProvider>();
+
+builder.Services.AddScoped<TradeLicence.Services.CafApprovalDocumentService>();
+builder.Services.AddScoped<TradeLicence.Services.ServiceApprovalDocumentService>();
+builder.Services.AddScoped<TradeLicence.Services.OnlineApprovalLetterBuilder>();
 
 
 

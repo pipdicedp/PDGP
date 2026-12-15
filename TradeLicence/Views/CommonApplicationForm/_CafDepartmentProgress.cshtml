@@ -59,7 +59,7 @@
                        href="@Url.Action("DownloadApproval", "CommonApplicationForm", new { id = f.Id })">
                         <span aria-hidden="true">&#128196;</span> Download Approval
                     </a>
-                    <span class="caf-dp-approval-note">@f.Department &mdash; @(string.Equals(f.Department?.Trim(), TradeLicence.Helpers.CafWorkflowConfig.TownAndCountryPlanningDepartment, StringComparison.OrdinalIgnoreCase) ? "Site Clearance Certificate (Image)" : "No Objection Certificate (PDF)")</span>
+                    <span class="caf-dp-approval-note">@f.Department &mdash; @(string.Equals(f.Department?.Trim(), TradeLicence.Helpers.CafWorkflowConfig.TownAndCountryPlanningDepartment, StringComparison.OrdinalIgnoreCase) ? "Site Clearance Letter (PDF)" : string.Equals(f.Department?.Trim(), TradeLicence.Helpers.CafWorkflowConfig.WaterDepartment, StringComparison.OrdinalIgnoreCase) ? "Letter for Commencement of Work (PDF)" : "No Objection Certificate (PDF)")</span>
                 </div>
             }
 

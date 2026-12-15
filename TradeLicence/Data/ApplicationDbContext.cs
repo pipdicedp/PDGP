@@ -39,6 +39,8 @@ namespace TradeLicence.Data
         // ---------------- CAF forwarded to a department (Industry officer -> receiving department) ----------------
         public DbSet<CafDepartmentApplication> CafDepartmentApplications { get; set; } = null!;
         public DbSet<CafIndustryReview> CafIndustryReviews { get; set; } = null!;
+        public DbSet<CafApprovalDocument> CafApprovalDocuments { get; set; } = null!;
+        public DbSet<ServiceApprovalDocument> ServiceApprovalDocuments { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -52,6 +54,10 @@ namespace TradeLicence.Data
                 .Property(e => e.LoginId).HasColumnType("numeric(18,0)").HasConversion<decimal>();
             modelBuilder.Entity<CafIndustryReview>()
                 .Property(e => e.LoginId).HasColumnType("numeric(18,0)").HasConversion<decimal>();
+            modelBuilder.Entity<CafApprovalDocument>()
+                .HasIndex(e => e.CafDepartmentApplicationId).IsUnique();
+            modelBuilder.Entity<ServiceApprovalDocument>()
+                .HasIndex(e => new { e.ServiceType, e.ApplicationId }).IsUnique();
 
             modelBuilder.Entity<TradeLicenceApplication>(entity =>
             {

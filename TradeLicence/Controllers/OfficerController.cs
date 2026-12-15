@@ -52,15 +52,27 @@ namespace TradeLicence.Controllers
 
         private readonly ICafDepartmentProvider _cafDepartments;
 
+        private readonly ServiceApprovalDocumentService _approvalDocs;
+
+        private readonly OnlineApprovalLetterBuilder _letters;
+
+        private readonly ILogger<OfficerController> _logger;
+
         private readonly PasswordHasher<Officer> _officerPasswordHasher = new();
 
 
 
-        public OfficerController(ApplicationDbContext context, ITradeLicenceService service, IFileEncryptionService encryption, WaterApplicationDbContext waterContext, ElectricityApplicationDbContext electricityContext, ICafFormService cafService, ICafDepartmentProvider cafDepartments, DrugsApplicationDbContext drugsContext)
+        public OfficerController(ApplicationDbContext context, ITradeLicenceService service, IFileEncryptionService encryption, WaterApplicationDbContext waterContext, ElectricityApplicationDbContext electricityContext, ICafFormService cafService, ICafDepartmentProvider cafDepartments, DrugsApplicationDbContext drugsContext, ServiceApprovalDocumentService approvalDocs, OnlineApprovalLetterBuilder letters, ILogger<OfficerController> logger)
 
         {
 
             _drugsContext = drugsContext;
+
+            _approvalDocs = approvalDocs;
+
+            _letters = letters;
+
+            _logger = logger;
 
             _cafService = cafService;
 
@@ -541,6 +553,10 @@ namespace TradeLicence.Controllers
             ViewBag.CurrentStage = currentStage;
 
             ViewBag.IsFinalStage = laterStages.Count == 0;
+
+            // Final-stage "View Approval Document" button (the Trade Licence the applicant will download).
+
+            ViewBag.ApprovalDocumentUrl = Url.Action(nameof(ApprovalDocument), new { id });
 
             ViewBag.ForwardableByStage = forwardableByStage;
 
@@ -1264,11 +1280,163 @@ namespace TradeLicence.Controllers
 
 
 
+            // Freeze the licence as the GM left it (generates it if he never opened it). If this fails the approval
+
+            // still stands: the applicant's download falls back to generating the same licence.
+
+            try { await _approvalDocs.EnsureSnapshotAsync(ServiceApprovalDocumentService.TradeLicenceService, id, () => _letters.BuildTradeLicenceAsync(id)); }
+
+            catch (Exception ex) { _logger.LogError(ex, "Could not snapshot the Trade Licence approval document of application {Id}", id); }
+
+
+
             TempData["OfficerActionMessage"] = "Application approved successfully.";
 
             TempData["OfficerActionType"] = "approve";
 
             return RedirectToAction("Index");
+
+        }
+
+
+
+        // ---------------- Approval document (the GM reviews / edits the Trade Licence before approving) ----------------
+
+
+
+        // The officer holding the application at the Approval stage (or, if it is unassigned, any officer whose
+
+        // designation owns that stage) may edit the licence until it is approved or rejected.
+
+        private bool CanEditApprovalDocument(TradeLicenceApplication app)
+
+        {
+
+            var lastStage = OfficerWorkflow.Stages[^1];
+
+            if (app.CurrentStage != lastStage || app.Status == "Approved" || app.Status == "Rejected") return false;
+
+            var me = GetCurrentOfficerId();
+
+            if (app.AssignedOfficerId.HasValue) return app.AssignedOfficerId.Value == me;
+
+            return User.FindFirst("Designation")?.Value == OfficerWorkflow.StageToDesignation[lastStage];
+
+        }
+
+
+
+        [HttpGet]
+
+        public async Task<IActionResult> ApprovalDocument(int id)
+
+        {
+
+            var app = await _context.TradeLicenceApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+
+            if (app == null) return NotFound();
+
+
+
+            var state = await _approvalDocs.GetAsync(ServiceApprovalDocumentService.TradeLicenceService, id, () => _letters.BuildTradeLicenceAsync(id));
+
+            return View(new ApprovalDocumentVm
+
+            {
+
+                ApplicationId = id,
+
+                Heading = "Trade Licence",
+
+                Subheading = app.NameAndStyleOfFactory + " \u2022 Application No. " + (app.ApplicationNumber ?? app.ApplicationId.ToString()),
+
+                Status = app.Status,
+
+                CurrentStage = app.CurrentStage,
+
+                Blocks = state.Blocks,
+
+                CanEdit = CanEditApprovalDocument(app),
+
+                IsEdited = state.IsEdited,
+
+                LastEditedBy = state.LastEditedBy,
+
+                LastEditedDate = state.LastEditedUtc
+
+            });
+
+        }
+
+
+
+        [HttpPost]
+
+        [ValidateAntiForgeryToken]
+
+        public async Task<IActionResult> SaveApprovalDocument(int id, [FromBody] ApprovalDocumentSaveRequest request)
+
+        {
+
+            var app = await _context.TradeLicenceApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+
+            if (app == null) return NotFound();
+
+            if (!CanEditApprovalDocument(app)) return BadRequest(new { error = "This document can no longer be edited by you." });
+
+
+
+            var blocks = CafApprovalDocumentModel.Sanitize(request?.Blocks, out var error);
+
+            if (blocks == null) return BadRequest(new { error });
+
+
+
+            await _approvalDocs.SaveAsync(ServiceApprovalDocumentService.TradeLicenceService, id, blocks, GetCurrentOfficerId());
+
+            return Json(new { ok = true, savedAt = DateTime.Now.ToString("dd-MM-yyyy hh:mm tt") });
+
+        }
+
+
+
+        [HttpPost]
+
+        [ValidateAntiForgeryToken]
+
+        public async Task<IActionResult> ResetApprovalDocument(int id)
+
+        {
+
+            var app = await _context.TradeLicenceApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+
+            if (app == null) return NotFound();
+
+            if (!CanEditApprovalDocument(app)) return BadRequest(new { error = "This document can no longer be edited by you." });
+
+
+
+            await _approvalDocs.ResetAsync(ServiceApprovalDocumentService.TradeLicenceService, id);
+
+            return Json(new { ok = true });
+
+        }
+
+
+
+        [HttpGet]
+
+        public async Task<IActionResult> ApprovalDocumentPdf(int id)
+
+        {
+
+            if (!await _context.TradeLicenceApplications.AnyAsync(a => a.ApplicationId == id)) return NotFound();
+
+            var bytes = await _approvalDocs.RenderPdfAsync(ServiceApprovalDocumentService.TradeLicenceService, id, () => _letters.BuildTradeLicenceAsync(id));
+
+            Response.Headers["Cache-Control"] = "no-store";
+
+            return File(bytes, "application/pdf");
 
         }
 

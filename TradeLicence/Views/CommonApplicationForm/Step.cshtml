@@ -27,6 +27,22 @@
         return dot > 0 && v[(dot + 1)..].All(c => c == '0') ? v[..dot] : v;
     }
 
+    // Options for a Select / Yes-No field: from its master table when it has a Lookup, otherwise the fixed
+    // list in CafFormMetadata ("value|label" entries are split into value and label).
+    List<(string Value, string Label)> OptionsFor(CafField f)
+    {
+        if (!string.IsNullOrEmpty(f.Lookup) && Model.Lookups.TryGetValue(f.Lookup, out var fromTable))
+            return fromTable.Select(o => (o.Value, o.Label)).ToList();
+
+        return (f.Options ?? Array.Empty<string>())
+            .Select(o =>
+            {
+                var p = o.IndexOf('|');
+                return p >= 0 ? (Value: o[..p], Label: o[(p + 1)..]) : (Value: o, Label: o);
+            })
+            .ToList();
+    }
+
     string FieldError(string name) =>
         Model.FieldErrors.TryGetValue(name, out var e) ? e : "";
 }
@@ -200,30 +216,11 @@
                                             -- Please Select --
                                         </option>
 
-                                        @foreach (var opt in f.Options ?? Array.Empty<string>())
+                                        @foreach (var (optValue, optLabel) in OptionsFor(f))
                                         {
-                                            var pipe = opt.IndexOf('|');
-
-                                            var optValue = pipe >= 0
-                                                ? opt[..pipe]
-                                                : opt;
-
-                                            var optLabel = pipe >= 0
-                                                ? opt[(pipe + 1)..]
-                                                : opt;
-
-                                            if (optValue == current)
-                                            {
-                                                <option value="@optValue" selected>
-                                                    @optLabel
-                                                </option>
-                                            }
-                                            else
-                                            {
-                                                <option value="@optValue">
-                                                    @optLabel
-                                                </option>
-                                            }
+                                            <option value="@optValue" selected="@(optValue == current)">
+                                                @optLabel
+                                            </option>
                                         }
 
                                     </select>
@@ -284,18 +281,8 @@
                                         -- Select --
                                     </option>
 
-                                    @foreach (var opt in f.Options ?? Array.Empty<string>())
+                                    @foreach (var (optValue, optLabel) in OptionsFor(f))
                                     {
-                                        var pipe = opt.IndexOf('|');
-
-                                        var optValue = pipe >= 0
-                                            ? opt[..pipe]
-                                            : opt;
-
-                                        var optLabel = pipe >= 0
-                                            ? opt[(pipe + 1)..]
-                                            : opt;
-
                                         <option value="@optValue">
                                             @optLabel
                                         </option>
