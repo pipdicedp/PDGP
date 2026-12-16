@@ -363,4 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # SSO private key - never commit
-TradeLicence/Keys/
+InvestPuducherry/Keys/

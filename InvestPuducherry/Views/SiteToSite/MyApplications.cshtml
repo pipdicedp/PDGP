@@ -1,0 +1,194 @@
+﻿@model List<InvestPuducherry.Models.SiteToSiteApplicationVm>
+@{
+    ViewData["Title"] = "Application Status Tracking";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+
+    var apps = Model ?? new List<InvestPuducherry.Models.SiteToSiteApplicationVm>();
+
+    int launchedCount = apps.Count(a => string.IsNullOrWhiteSpace(a.StatusCode));
+    int progressCount = apps.Count(a => !string.IsNullOrWhiteSpace(a.StatusCode) && !a.IsFinal);
+    int completedCount = apps.Count(a => a.IsFinal);
+
+    // tone (from PortalStatusMap) -> the badge colours the other status pages already use
+    string Badge(string tone) => tone switch
+    {
+        "success" => "myapps-status-approved",
+        "danger" => "myapps-status-rejected",
+        "warning" => "myapps-status-submitted",
+        "info" => "myapps-status-review",
+        _ => "myapps-status-draft"
+    };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reg_css/registration.css" asp-append-version="true" />
+    <style>
+        /* the refresh icon next to the status badge (logic is in tl_status.js) */
+        .s2s-refresh {
+            margin-left: 6px;
+            padding: 0 7px;
+            border: 1px solid #1b3a57;
+            border-radius: 50%;
+            background: #fff;
+            color: #1b3a57;
+            font-size: 14px;
+            line-height: 20px;
+            cursor: pointer;
+        }
+
+            .s2s-refresh:hover:not(:disabled) {
+                background: #1b3a57;
+                color: #fff;
+            }
+
+            .s2s-refresh:disabled {
+                opacity: .5;
+                cursor: wait;
+            }
+    </style>
+}
+
+<div class="dashboard-wrapper">
+
+    <div class="status-page-header">
+        Application Status Tracking
+    </div>
+
+    <div class="dashboard-body">
+
+        <partial name="_RegistrationStatusTabs" model="@("site")" />
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="reg-notice reg-notice-error">@ViewBag.Error</div>
+        }
+
+        <div class="page-title">
+            <h3>Your Site to Site Applications</h3>
+            <p>Applications you started on other department portals, and the status each department has reported back.</p>
+        </div>
+
+        <div class="status-stats">
+            <div class="stat-card stat-card-draft">
+                <div class="stat-label">Launched</div>
+                <div class="stat-value">@launchedCount</div>
+            </div>
+            <div class="stat-card stat-card-progress">
+                <div class="stat-label">In Progress</div>
+                <div class="stat-value">@progressCount</div>
+            </div>
+            <div class="stat-card stat-card-approved">
+                <div class="stat-label">Completed</div>
+                <div class="stat-value">@completedCount</div>
+            </div>
+        </div>
+
+        <div class="status-table-controls">
+            <div class="status-show-entries">
+                Show
+                <select id="statusPageSize">
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                entries
+            </div>
+            <div class="status-search">
+                Search: <input type="text" id="statusSearchBox" placeholder="Search applications..." />
+            </div>
+        </div>
+
+        @if (!apps.Any())
+        {
+            <p class="tl-note">You haven't started any Site to Site application yet. Open one from the dashboard.</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto;">
+                @Html.AntiForgeryToken()
+                <div id="s2s-msg" class="reg-hint" aria-live="polite"></div>
+
+                @* data-refresh-url: tl_status.js reads it to know this is the Site to Site page and where to POST the refresh *@
+                <table class="tl-partner-table" id="statusTable" data-refresh-url="@Url.Action("RefreshStatus", "SiteToSite")">
+                    <thead>
+                        <tr>
+                            <th>Sl No.</th>
+                            <th>Application No.</th>
+                            <th>Service</th>
+                            <th>Department</th>
+                            <th>Started On</th>
+                            <th>Current Status</th>
+                            <th>Department's Remarks</th>
+                            <th>Last Updated</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int slNo = 1;
+                        }
+                        @foreach (var a in apps)
+                        {
+                            <tr>
+                                <td>@slNo</td>
+                                <td>@a.AppCode</td>
+                                <td>@a.Title</td>
+                                <td>@(a.Department ?? "—")</td>
+                                <td>@(a.AppliedOn?.ToString("dd-MM-yyyy") ?? "—")</td>
+                                <td>
+                                    <span class="myapps-status-badge @Badge(a.Tone)">@a.StatusLabel</span>
+                                    @if (!a.IsFinal)
+                                    {
+                                        <button type="button" class="s2s-refresh" data-app="@a.AppCode"
+                                                title="Check the latest status with the department"
+                                                aria-label="Check the latest status with the department">
+                                            ↻
+                                        </button>
+                                    }
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(a.Remarks) ? "—" : a.Remarks)
+                                    @if (a.History.Count > 1)
+                                    {
+                                        <details class="reg-hint">
+                                            <summary>History (@a.History.Count)</summary>
+                                            <ul class="reg-timeline">
+                                                @foreach (var h in a.History)
+                                                {
+                                                    <li>
+                                                        <strong>@h.Label</strong>@(string.IsNullOrWhiteSpace(h.Remarks) ? "" : " - " + h.Remarks)
+                                                        <span class="reg-tl-date">@(h.When?.ToString("dd-MM-yyyy hh:mm tt"))</span>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </details>
+                                    }
+                                </td>
+                                <td>@(a.LastUpdated?.ToString("dd-MM-yyyy hh:mm tt") ?? "—")</td>
+                                <td>
+                                    @if (!a.IsFinal && a.ServiceId.HasValue)
+                                    {
+                                        <a class="myapps-btn" href="@Url.Action("Service", "Sso", new { serviceId = a.ServiceId })">Open Portal ↗</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="reg-hint">Completed</span>
+                                    }
+                                </td>
+                            </tr>
+                            slNo++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts {
+    @* search + page size + the Site to Site refresh button all live in tl_status.js *@
+    <script src="~/js/tl_js/tl_status.js" asp-append-version="true"></script>
+}

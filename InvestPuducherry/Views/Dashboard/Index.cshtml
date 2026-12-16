@@ -1,0 +1,140 @@
+﻿@model InvestPuducherry.Models.DashboardIndexVm
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tl_css/dashboard_sections.css" asp-append-version="true" />
+}
+
+@*
+    Cards are NOT written here any more - they come from the database (eodbonlineservicesmast +
+    PortalServiceConfig, see Database/Portal_Service_Catalog.sql). To add or move a service, change the data.
+*@
+@functions {
+    static string Lower(DashboardCardVm c) => ((c.Title ?? "") + " " + (c.Department ?? "")).ToLowerInvariant();
+}
+
+<div class="dashboard-wrapper">
+
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">🗂️</span>
+                <div>
+                    <h3>Single Sign On Dashboard</h3>
+                    <p>Manage all your applications in one place</p>
+                </div>
+            </div>
+
+            <div class="dash-banner-chips">
+                <span class="dash-chip">🏢 @Model.InServices.Count In Services</span>
+                <span class="dash-chip">🔗 @Model.SiteToSite.Count Site to Site</span>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <p class="tl-note" style="text-align:center; color:#B3261E;">@Model.Error</p>
+        }
+
+        <!-- ================= In Services ================= -->
+        <section class="dash-section" data-section>
+            <div class="dash-section-head dash-section-in">
+                <span class="dash-section-icon">🏢</span>
+                <div class="dash-section-text">
+                    <h3>In Services</h3>
+                    <p>Applications you can apply for and track right here on this portal</p>
+                </div>
+                <div class="dash-section-tools">
+                    <input type="text" class="dash-section-search" data-search placeholder="Search..." aria-label="Search In Services" />
+                    <span class="dash-section-count" data-count>@Model.InServices.Count</span>
+                    <button type="button" class="dash-toggle" data-toggle aria-expanded="false" aria-label="Show or hide In Services">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dash-section-body" data-body hidden>
+                <div class="dashboard-cards" data-cards>
+                    @foreach (var c in Model.InServices)
+                    {
+                        <div class="dashboard-card dashboard-accent-@c.Accent" data-name="@Lower(c)">
+                            <div class="card-icon">@c.Icon</div>
+                            <h4>@c.Title</h4>
+                            @if (!string.IsNullOrEmpty(c.Department))
+                            {
+                                <span class="dash-dept">@c.Department</span>
+                            }
+                            <p>@c.Description</p>
+                            <a href="@c.Href" class="dashboard-btn" @(c.NewTab ? " target=_blank rel=noopener" : "")>@c.ButtonText</a>
+                        </div>
+                    }
+                </div>
+
+                <p class="dash-empty" data-empty style="display:none;"></p>
+                <div class="dashboard-loadmore-wrap">
+                    <button type="button" class="dashboard-loadmore-btn" data-loadmore style="display:none;">Load more services</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= Site to Site ================= -->
+        <section class="dash-section" data-section>
+            <div class="dash-section-head dash-section-site">
+                <span class="dash-section-icon">🔗</span>
+                <div class="dash-section-text">
+                    <h3>Site to Site Services</h3>
+                    <p>Services on other department portals - you are signed in automatically, no second login</p>
+                </div>
+                <div class="dash-section-tools">
+                    <input type="text" class="dash-section-search" data-search placeholder="Search..." aria-label="Search Site to Site Services" />
+                    <span class="dash-section-count" data-count>@Model.SiteToSite.Count</span>
+                    <button type="button" class="dash-toggle" data-toggle aria-expanded="false" aria-label="Show or hide Site to Site Services">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dash-section-body" data-body hidden>
+                <div class="dashboard-cards" data-cards>
+                    @foreach (var c in Model.SiteToSite)
+                    {
+                        <div class="dashboard-card dashboard-accent-@c.Accent" data-name="@Lower(c)">
+                            <span class="dash-tag @(c.IsSecureLink ? "dash-tag-secure" : "dash-tag-link")">
+                                @(c.IsSecureLink ? "🔒 Secure sign-in" : "↗ External link")
+                            </span>
+                            <div class="card-icon">@c.Icon</div>
+                            <h4>@c.Title</h4>
+                            @if (!string.IsNullOrEmpty(c.Department))
+                            {
+                                <span class="dash-dept">@c.Department</span>
+                            }
+                            <p>@c.Description</p>
+                            @if (c.AppNo.HasValue)
+                            {
+                                <a class="dash-appstatus dash-tone-@c.AppTone" href="@Url.Action("MyApplications", "SiteToSite")" title="Open my Site to Site applications">
+                                    @c.AppStatus <span class="dash-appno">· Application @c.AppNo</span>
+                                </a>
+                            }
+                            <a href="@c.Href" class="dashboard-btn" @(c.NewTab ? " target=_blank rel=noopener" : "")>@c.ButtonText ↗</a>
+                        </div>
+                    }
+                </div>
+
+                <p class="dash-empty" data-empty style="display:none;"></p>
+                <div class="dashboard-loadmore-wrap">
+                    <button type="button" class="dashboard-loadmore-btn" data-loadmore style="display:none;">Load more services</button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="~/js/tl_js/dashboard_index.js" asp-append-version="true"></script>
+}
