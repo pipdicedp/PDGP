@@ -1,0 +1,32 @@
+/* The service tabs on the Application Status Tracking pages (Trade Licence / Firms / Society / Site to Site).
+   Loaded by Views/Shared/_RegistrationStatusTabs.cshtml itself, so the tabs look the same on every page that shows them -
+   including the Trade Licence status page, which does not load registration.css. */
+
+.reg-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.reg-tab {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: #e6f0f5;
+    color: #1a3a52;
+    text-decoration: none;
+    border: 1px solid transparent;
+}
+
+    .reg-tab:hover {
+        background: #d3e5ee;
+        color: #1a3a52;
+        text-decoration: none;
+    }
+
+    .reg-tab.active {
+        background: #1a3a52;
+        color: #fff;
+    }

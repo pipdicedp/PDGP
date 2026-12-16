@@ -52,6 +52,9 @@ namespace TradeLicence.Models
         [StringLength(100)] public string? SsoAudience { get; set; } // "aud" claim of the JWT for that portal
         [StringLength(50)] public string TokenParameterName { get; set; } = "token";
         [StringLength(20)] public string? ServiceFlag { get; set; }   // sent as "flag" in the token (varchar(20))
+
+        [StringLength(500)] public string? StatusUrl { get; set; }   // department's "give me the current status" API; null = not supported
+
         public bool OpenInNewTab { get; set; }
 
         public int SortOrder { get; set; } = 100;
@@ -73,6 +76,11 @@ namespace TradeLicence.Models
         public bool NewTab { get; set; }
         public bool IsSecureLink { get; set; }   // JWT single sign-on
         public bool IsExternal { get; set; }     // leaves this portal (secure or plain)
+
+        // Site to Site only: the applicant's latest application for this service (if any)
+        public long? AppNo { get; set; }
+        public string? AppStatus { get; set; }
+        public string? AppTone { get; set; }
     }
 
     public class DashboardIndexVm

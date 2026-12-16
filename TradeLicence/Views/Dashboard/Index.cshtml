@@ -113,6 +113,12 @@
                                 <span class="dash-dept">@c.Department</span>
                             }
                             <p>@c.Description</p>
+                            @if (c.AppNo.HasValue)
+                            {
+                                <a class="dash-appstatus dash-tone-@c.AppTone" href="@Url.Action("MyApplications", "SiteToSite")" title="Open my Site to Site applications">
+                                    @c.AppStatus <span class="dash-appno">· Application @c.AppNo</span>
+                                </a>
+                            }
                             <a href="@c.Href" class="dashboard-btn" @(c.NewTab ? " target=_blank rel=noopener" : "")>@c.ButtonText ↗</a>
                         </div>
                     }

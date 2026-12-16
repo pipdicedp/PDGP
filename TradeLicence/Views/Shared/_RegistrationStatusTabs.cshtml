@@ -1,10 +1,13 @@
 ﻿@model string
 @*
-    Switches between the applicant's Application Status Tracking pages. Pass "trade", "firms" or
-    "society" to mark the current one.
+    Switches between the applicant's Application Status Tracking pages. Pass "trade", "firms",
+    "society" or "site" to mark the current one.
+    It brings its own stylesheet, so no page has to remember to load it.
 *@
+<link rel="stylesheet" href="~/css/reg_css/status_tabs.css" asp-append-version="true" />
 <div class="reg-tabs">
     <a class="reg-tab @(Model == "trade" ? "active" : "")" href="@Url.Action("Status", "Dashboard")">Trade Licence</a>
     <a class="reg-tab @(Model == "firms" ? "active" : "")" href="@Url.Action("MyApplications", "FirmRegistration")">Registration of Firms</a>
     <a class="reg-tab @(Model == "society" ? "active" : "")" href="@Url.Action("MyApplications", "SocietyRegistration")">Society Registration / Renewal</a>
+    <a class="reg-tab @(Model == "site" ? "active" : "")" href="@Url.Action("MyApplications", "SiteToSite")">Site to Site</a>
 </div>

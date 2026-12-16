@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using TradeLicence.Data;
+using TradeLicence.Interfaces;
 using TradeLicence.Models;
 using TradeLicence.Sso;
 
@@ -26,9 +27,14 @@ namespace TradeLicence.Controllers
         private readonly SsoOptions _options;
         private readonly IWebHostEnvironment _env;
         private readonly PortalCatalogDbContext _catalog;
+        private readonly ISiteToSiteApplicationService _applications;
+        private readonly ILogger<SsoController> _logger;
 
-        public SsoController(ISsoTokenService tokens, ApplicationDbContext db, IOptions<SsoOptions> options, IWebHostEnvironment env, PortalCatalogDbContext catalog)
+        public SsoController(ISsoTokenService tokens, ApplicationDbContext db, IOptions<SsoOptions> options, IWebHostEnvironment env,
+            PortalCatalogDbContext catalog, ISiteToSiteApplicationService applications, ILogger<SsoController> logger)
         {
+            _applications = applications;
+            _logger = logger;
             _catalog = catalog;
             _tokens = tokens;
             _db = db;
@@ -99,13 +105,24 @@ namespace TradeLicence.Controllers
             var user = await GetApplicantAsync();
             if (user == null) return Forbid();
 
-            return PostTokenPage(user, url!, cfg.SsoAudience!, cfg.TokenParameterName,
-                new SsoServiceInfo(serviceId, cfg.ServiceFlag, EodbApplicationNumberFor(user, serviceId)));
-        }
+            // The application is created (or re-opened) BEFORE the applicant leaves, so the department receives an
+            // application number (eodbapplnno) it can quote back in its status replies.
+            long applicationNumber;
+            try
+            {
+                short? deptCode = (cfg.DeptCode is >= short.MinValue and <= short.MaxValue) ? (short?)cfg.DeptCode : null;
+                applicationNumber = await _applications.GetOrCreateApplicationAsync(
+                    user, serviceId, deptCode, HttpContext.Connection.RemoteIpAddress?.ToString());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not create the Site to Site application for service {ServiceId}.", serviceId);
+                return StatusCode(503, "The application could not be started right now. Please go back and try again.");
+            }
 
-        // eodbapplnno: the EODB application number the department will quote back in its status reply.
-        // 0 until the application-number rule is settled (see the allserviceapplication table).
-        private static long EodbApplicationNumberFor(ApplicationUser user, int serviceId) => 0;
+            return PostTokenPage(user, url!, cfg.SsoAudience!, cfg.TokenParameterName,
+                new SsoServiceInfo(serviceId, cfg.ServiceFlag, applicationNumber));
+        }
 
         // Creates the token and returns a page whose form POSTs it to the other portal by itself.
         private IActionResult PostTokenPage(ApplicationUser user, string url, string audience, string tokenParameterName, SsoServiceInfo service)

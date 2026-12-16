@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TradeLicence.Data;
+using TradeLicence.Interfaces;
 using TradeLicence.Models;
 
 namespace TradeLicence.Controllers
@@ -13,9 +14,12 @@ namespace TradeLicence.Controllers
         private readonly ApplicationDbContext _context;
         private readonly PortalCatalogDbContext _catalog;
         private readonly ILogger<DashboardController> _logger;
+        private readonly ISiteToSiteApplicationService _siteToSite;
 
-        public DashboardController(ApplicationDbContext context, PortalCatalogDbContext catalog, ILogger<DashboardController> logger)
+        public DashboardController(ApplicationDbContext context, PortalCatalogDbContext catalog, ILogger<DashboardController> logger,
+            ISiteToSiteApplicationService siteToSite)
         {
+            _siteToSite = siteToSite;
             _context = context;
             _catalog = catalog;
             _logger = logger;
@@ -121,7 +125,37 @@ namespace TradeLicence.Controllers
                 _logger.LogError(ex, "Could not load the dashboard services catalogue.");
                 vm.Error = "Services could not be loaded right now. Please try again later.";
             }
+
+            await AddSiteToSiteStatusAsync(vm);
             return vm;
+        }
+
+        // On each Site to Site card: the applicant's latest application for that service and where it stands.
+        // Optional extra - if it fails the cards simply show without a status line.
+        private async Task AddSiteToSiteStatusAsync(DashboardIndexVm vm)
+        {
+            if (!vm.SiteToSite.Any(c => c.IsSecureLink)) return;
+            if (User.IsInRole("Officer") || !int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)) return;
+
+            try
+            {
+                var latest = (await _siteToSite.GetUserApplicationsAsync(userId, vm.SiteToSite.Select(c => c.ServiceId)))
+                    .Where(a => a.ServiceId.HasValue)
+                    .GroupBy(a => a.ServiceId!.Value)
+                    .ToDictionary(g => g.Key, g => g.First());       // the list is newest first
+
+                foreach (var card in vm.SiteToSite)
+                {
+                    if (!latest.TryGetValue(card.ServiceId, out var app)) continue;
+                    card.AppNo = app.AppCode;
+                    card.AppStatus = app.StatusLabel;
+                    card.AppTone = app.Tone;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not load the Site to Site application status for the dashboard.");
+            }
         }
 
         // GET: /Dashboard/Status

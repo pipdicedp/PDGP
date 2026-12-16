@@ -52,6 +52,11 @@ builder.Services.AddDbContext<SocietyRegistrationDbContext>(options =>
 builder.Services.AddDbContext<PortalCatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<TradeLicence.Interfaces.ISiteToSiteApplicationService, TradeLicence.Services.SiteToSiteApplicationService>();
+builder.Services.AddScoped<TradeLicence.Services.SiteToSiteReplyVerifier>();
+builder.Services.AddHttpClient<TradeLicence.Services.ISiteToSiteStatusRefresher, TradeLicence.Services.SiteToSiteStatusRefresher>(
+    c => c.Timeout = TimeSpan.FromSeconds(10));    
+
 builder.Services.AddDistributedMemoryCache();   // required by session
 builder.Services.AddSession(options =>
 {
