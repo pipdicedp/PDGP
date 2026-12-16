@@ -92,13 +92,11 @@ namespace TradeLicence.Sso
                     [JwtRegisteredClaimNames.Jti] = jti,
 
                     ["applicantname"] = Cut(string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName!, 50),  // varchar(50)
-                    ["relationname"] = string.Empty,                                           // varchar(50) - no source field yet
                     ["mobileno"] = DigitsToNumber(user.MobileNumber),                          // numeric(18,0) -> JSON number
                     ["emailid"] = user.Email ?? string.Empty,                                  // varchar(50)
-                    ["flag"] = Cut(service.Flag ?? string.Empty, 20),                          // varchar(20)
                     ["serviceid"] = service.ServiceId,                                         // int
-                    ["eodbregno"] = eodbRegNo,                                                 // numeric(18,0) -> JSON number
-                    ["eodbapplnno"] = service.EodbApplicationNumber                            // numeric(18,0) -> JSON number
+                    ["regno"] = eodbRegNo,                                                 // numeric(18,0) -> JSON number
+                    ["appno"] = service.EodbApplicationNumber                            // numeric(18,0) -> JSON number
                 },
 
                 SigningCredentials = new SigningCredentials(_signingKey, SecurityAlgorithms.RsaSha256) // RS256

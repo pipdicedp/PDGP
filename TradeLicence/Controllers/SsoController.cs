@@ -196,13 +196,11 @@ namespace TradeLicence.Controllers
                 received = new
                 {
                     applicantname = claims!["applicantname"],
-                    relationname = claims["relationname"],
                     mobileno = claims["mobileno"],
                     emailid = claims["emailid"],
-                    flag = claims["flag"],
                     serviceid = claims["serviceid"],
-                    eodbregno = claims["eodbregno"],
-                    eodbapplnno = claims["eodbapplnno"]
+                    regno = claims["regno"],
+                    appno = claims["appno"]
                 }
             });
         }
