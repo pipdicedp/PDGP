@@ -25,12 +25,17 @@ namespace InvestPuducherry.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ICafFormService _cafService;
         private readonly IFileEncryptionService _encryption;
+        private readonly CafApprovalDocumentService _approvalDocs;
+        private readonly ILogger<CafDepartmentOfficerController> _logger;
 
-        public CafDepartmentOfficerController(ApplicationDbContext context, ICafFormService cafService, IFileEncryptionService encryption)
+        public CafDepartmentOfficerController(ApplicationDbContext context, ICafFormService cafService, IFileEncryptionService encryption,
+                                              CafApprovalDocumentService approvalDocs, ILogger<CafDepartmentOfficerController> logger)
         {
             _context = context;
             _cafService = cafService;
             _encryption = encryption;
+            _approvalDocs = approvalDocs;
+            _logger = logger;
         }
 
         // ---------------- Helpers ----------------
@@ -110,6 +115,11 @@ namespace InvestPuducherry.Controllers
             ViewBag.HidePayment = true;
             ViewBag.HideReturnToApplicant = true;
 
+            // Final-stage "View Approval Document" button (departments that have an approval letter only).
+            ViewBag.ApprovalDocumentUrl = CafApprovalPdfBuilder.HasApproval(app.Department)
+                ? Url.Action(nameof(ApprovalDocument), new { id })
+                : null;
+
             return View(new CafDepartmentApplicationVm
             {
                 Application = app,
@@ -151,6 +161,84 @@ namespace InvestPuducherry.Controllers
 
             var bytes = CafPdfBuilder.BuildFullApplication(preview, app.LoginId, summary?.AppliedOn);
             return File(bytes, "application/pdf", $"CAF_{app.LoginId}.pdf");
+        }
+
+        // ---------------- Approval document (the GM reviews / edits the final letter before approving) ----------------
+
+        // Only the officer who currently holds the application at the Approval stage may change the letter, and only
+        // until it is approved or rejected. Every officer of the department can still open it read-only.
+        private static bool CanEditApprovalDocument(Officer officer, CafDepartmentApplication app) =>
+            app.CurrentStage == OfficerWorkflow.Stages[^1]
+            && app.Status != "Approved" && app.Status != "Rejected"
+            && app.AssignedOfficerId == officer.OfficerId;
+
+        [HttpGet]
+        public async Task<IActionResult> ApprovalDocument(int id)
+        {
+            var (officer, app) = await GetAuthorizedAsync(id);
+            if (officer == null || app == null) return Forbid();
+            if (!CafApprovalPdfBuilder.HasApproval(app.Department)) return NotFound();
+
+            var canEdit = CanEditApprovalDocument(officer, app);
+            var state = await _approvalDocs.GetAsync(app, canEdit ? officer : null);
+            var summary = (await _cafService.GetSubmittedSummariesAsync(new[] { app.LoginId })).FirstOrDefault();
+
+            return View(new ApprovalDocumentVm
+            {
+                ApplicationId = app.Id,
+                Heading = app.Department,
+                Subheading = (string.IsNullOrEmpty(summary?.UnitName) ? "" : summary!.UnitName + " \u2022 ") + "CAF Ref. No. " + app.LoginId,
+                Status = app.Status,
+                CurrentStage = app.CurrentStage,
+                Blocks = state.Blocks,
+                CanEdit = canEdit,
+                IsEdited = state.IsEdited,
+                LastEditedBy = state.LastEditedBy,
+                LastEditedDate = state.LastEditedUtc
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveApprovalDocument(int id, [FromBody] ApprovalDocumentSaveRequest request)
+        {
+            var (officer, app) = await GetAuthorizedAsync(id);
+            if (officer == null || app == null) return Forbid();
+            if (!CafApprovalPdfBuilder.HasApproval(app.Department)) return NotFound();
+            if (!CanEditApprovalDocument(officer, app))
+                return BadRequest(new { error = "This document can no longer be edited by you." });
+
+            var blocks = CafApprovalDocumentModel.Sanitize(request?.Blocks, out var error);
+            if (blocks == null) return BadRequest(new { error });
+
+            await _approvalDocs.SaveAsync(app, blocks, officer.OfficerId);
+            return Json(new { ok = true, savedAt = DateTime.Now.ToString("dd-MM-yyyy hh:mm tt") });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetApprovalDocument(int id)
+        {
+            var (officer, app) = await GetAuthorizedAsync(id);
+            if (officer == null || app == null) return Forbid();
+            if (!CanEditApprovalDocument(officer, app))
+                return BadRequest(new { error = "This document can no longer be edited by you." });
+
+            await _approvalDocs.ResetAsync(app);
+            return Json(new { ok = true });
+        }
+
+        // The letter as the applicant will receive it (a PDF), for the GM's "Save & Preview PDF".
+        [HttpGet]
+        public async Task<IActionResult> ApprovalDocumentPdf(int id)
+        {
+            var (officer, app) = await GetAuthorizedAsync(id);
+            if (officer == null || app == null) return Forbid();
+            if (!CafApprovalPdfBuilder.HasApproval(app.Department)) return NotFound();
+
+            var bytes = await _approvalDocs.RenderPdfAsync(app, CanEditApprovalDocument(officer, app) ? officer : null);
+            Response.Headers["Cache-Control"] = "no-store";
+            return File(bytes, "application/pdf");
         }
 
         // ---------------- Forward / Revert ----------------
@@ -196,6 +284,11 @@ namespace InvestPuducherry.Controllers
 
             var result = await CreateEngine(app.Department).ApproveApplicationAsync(id, remarks);
             if (!result.Success) return BadRequest(new { error = result.Error });
+
+            // Freeze the approval letter as the GM left it (generates it if he never opened it). If this fails the
+            // approval still stands: the applicant's download falls back to generating the same letter.
+            try { await _approvalDocs.EnsureSnapshotAsync(app); }
+            catch (Exception ex) { _logger.LogError(ex, "Could not snapshot the approval document of CAF department application {Id}", id); }
 
             TempData["OfficerActionMessage"] = result.Message;
             TempData["OfficerActionType"] = "approve";

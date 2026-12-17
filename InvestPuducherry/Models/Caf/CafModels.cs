@@ -18,6 +18,29 @@ namespace InvestPuducherry.Models.Caf
     }
 
     /// <summary>
+    /// Extra format rule for a field, on top of its CafFieldType. The same rule is enforced twice:
+    /// in the browser (wwwroot/js/caf_js/caf.js, keyed by the rule's data-caf-rule name) and again on
+    /// the server (Helpers/CafFieldValidator.cs) — the browser check is only a convenience.
+    /// </summary>
+    public enum CafValidation
+    {
+        None,
+        Aadhaar,     // 12 digits, first digit 2-9, Verhoeff checksum
+        Udyam,       // UDYAM-XX-00-0000000 (the only field that may contain symbols - hyphens)
+        Pincode,     // exactly 6 digits, first digit 1-9
+        Mobile10,    // exactly 10 digits, first digit 6-9 (the database CHECK constraint requires this)
+        Phone10,     // exactly 10 digits
+        Landline10,  // STD code WITHOUT the leading 0 + 7-digit number, e.g. 4132238764
+        Pan,         // AAAAA9999A
+        Fax,         // digits only, 8-15 digits including the STD code
+        LettersOnly, // letters and spaces only (no digits, no special characters)
+        AlphaName,   // letters, digits and spaces only (no special characters) - the default for every free-text field
+        Digits,      // digits only (default for Number fields and "Unit" fields)
+        Email,       // name@domain.tld, no spaces (mirrors the database CHECK constraint)
+        Decimal      // digits with an optional decimal point, max 2 decimal places (default for Decimal fields, KLD fields)
+    }
+
+    /// <summary>
     /// One column of a CAF table, described well enough to (a) render an
     /// input for it and (b) read/write it with plain parameterized ADO.NET —
     /// see CafFormService. "Name" must match the real database column name
@@ -33,8 +56,18 @@ namespace InvestPuducherry.Models.Caf
         public int? MaxLength { get; init; }
         public string[]? Options { get; init; }
 
+        /// <summary>
+        /// Name of the master table (mst_*, see Helpers/CafLookups.cs) that supplies this field's dropdown.
+        /// When set, Options is ignored: the list is read from the database, the posted value must be one of
+        /// its entries, and the stored text is shown back through the table (see CafFormMetadata.DisplayValue).
+        /// </summary>
+        public string? Lookup { get; init; }
+
         /// <summary>HTML input "step" attribute for Decimal fields (default "0.01").</summary>
         public string DecimalStep { get; init; } = "0.01";
+
+        /// <summary>Optional format rule (Aadhaar, PAN, mobile ...). The field may still be left empty.</summary>
+        public CafValidation Validation { get; init; } = CafValidation.None;
     }
 
     /// <summary>
@@ -83,6 +116,13 @@ namespace InvestPuducherry.Models.Caf
         public List<CafDocumentDef> Documents { get; init; } = new();
     }
 
+    /// <summary>One entry of a master-table dropdown: Value is stored in the caf_* column, Label is what the applicant sees.</summary>
+    public class CafOption
+    {
+        public string Value { get; init; } = string.Empty;
+        public string Label { get; init; } = string.Empty;
+    }
+
     /// <summary>One already-saved sub-table row, ready for the mini-table — Id plus the display fields.</summary>
     public class CafSubRowVm
     {
@@ -115,6 +155,9 @@ namespace InvestPuducherry.Models.Caf
 
         public List<CafSubTableVm> SubTables { get; set; } = new();
 
+        /// <summary>Dropdown lists for every master-table-backed field of this step (main and sub-table fields), keyed by table name.</summary>
+        public Dictionary<string, IReadOnlyList<CafOption>> Lookups { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>Step numbers whose main row is already saved — drives the stepper's green ticks.</summary>
         public HashSet<int> SavedSteps { get; set; } = new();
 
@@ -123,6 +166,9 @@ namespace InvestPuducherry.Models.Caf
 
         /// <summary>False only before Step 1 (Basic Details) has ever been saved — later steps redirect back to Step 1 until then.</summary>
         public bool BasicDetailsExist { get; set; }
+
+        /// <summary>Server-side format errors from the last save attempt, keyed by CafField.Name (shown under each field).</summary>
+        public Dictionary<string, string> FieldErrors { get; set; } = new();
 
         public string? SuccessMessage { get; set; }
         public string? ErrorMessage { get; set; }

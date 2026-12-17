@@ -19,11 +19,16 @@ namespace InvestPuducherry.Controllers
     {
         private readonly Services.ITradeLicenceService _service;
         private readonly ApplicationDbContext _context;
+        private readonly Services.ServiceApprovalDocumentService _approvalDocs;
+        private readonly Services.OnlineApprovalLetterBuilder _letters;
 
-        public TradeLicenceController(Services.ITradeLicenceService service, ApplicationDbContext context)
+        public TradeLicenceController(Services.ITradeLicenceService service, ApplicationDbContext context,
+                                      Services.ServiceApprovalDocumentService approvalDocs, Services.OnlineApprovalLetterBuilder letters)
         {
             _service = service;
             _context = context;
+            _approvalDocs = approvalDocs;
+            _letters = letters;
         }
 
 
@@ -303,7 +308,9 @@ namespace InvestPuducherry.Controllers
             if (application.IsCertificateDownloaded)
                 return BadRequest(new { error = "This certificate has already been downloaded and cannot be downloaded again." });
 
-            var pdfBytes = await _service.GenerateCertificatePdfAsync(id);
+            // The licence exactly as the GM left it when he approved (or the generated one if he never edited it).
+            var pdfBytes = await _approvalDocs.RenderPdfAsync(Services.ServiceApprovalDocumentService.TradeLicenceService, id,
+                () => _letters.BuildTradeLicenceAsync(id));
             var fileName = $"TradeLicenceCertificate_{application.ApplicationNumber ?? id.ToString()}.pdf";
 
             await _service.MarkCertificateDownloadedAsync(id);

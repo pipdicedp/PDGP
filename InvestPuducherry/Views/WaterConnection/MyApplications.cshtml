@@ -1,4 +1,4 @@
-@model IEnumerable<WaterConnection.Models.WaterConnectionApplication>
+﻿@model IEnumerable<WaterConnection.Models.WaterConnectionApplication>
 
 @{
     ViewData["Title"] = "Application Status Tracking";
@@ -66,6 +66,10 @@
                                                 <i class="fas fa-indian-rupee-sign"></i> Pay Now (Test)
                                             </button>
                                         </form>
+                                    }
+                                    else if (string.Equals(item.Status, "Approved", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <a class="myapps-btn myapps-btn-view" asp-action="DownloadApproval" asp-route-id="@item.ApplicationId"><i class="fas fa-file-pdf"></i> Download Approval Letter</a>
                                     }
                                     else if (isSubmitted)
                                     {
