@@ -18,6 +18,33 @@
 
     string Val(string name) =>
         Model.Values.TryGetValue(name, out var v) ? (v ?? "") : "";
+
+    // Numeric columns can come back from the database as "9876543210.00"; show them as plain digits.
+    string ValuePlain(string name)
+    {
+        var v = Val(name);
+        var dot = v.IndexOf('.');
+        return dot > 0 && v[(dot + 1)..].All(c => c == '0') ? v[..dot] : v;
+    }
+
+    // Options for a Select / Yes-No field: from its master table when it has a Lookup, otherwise the fixed
+    // list in CafFormMetadata ("value|label" entries are split into value and label).
+    List<(string Value, string Label)> OptionsFor(CafField f)
+    {
+        if (!string.IsNullOrEmpty(f.Lookup) && Model.Lookups.TryGetValue(f.Lookup, out var fromTable))
+            return fromTable.Select(o => (o.Value, o.Label)).ToList();
+
+        return (f.Options ?? Array.Empty<string>())
+            .Select(o =>
+            {
+                var p = o.IndexOf('|');
+                return p >= 0 ? (Value: o[..p], Label: o[(p + 1)..]) : (Value: o, Label: o);
+            })
+            .ToList();
+    }
+
+    string FieldError(string name) =>
+        Model.FieldErrors.TryGetValue(name, out var e) ? e : "";
 }
 
 @section Styles {
@@ -81,9 +108,47 @@
 
                             <label for="caf_@f.Name">
                                 @f.Label
+                                <span class="caf-required">*</span>
                             </label>
 
-                            @switch (f.Type)
+                            @if (CafFieldValidator.Effective(f) != CafValidation.None)
+                            {
+                                var eff = CafFieldValidator.Effective(f);
+                                var rule = CafFieldValidator.RuleName(eff);
+                                var err = FieldError(f.Name);
+                                var cls = "form-control caf-validate" + (err.Length > 0 ? " is-invalid" : "");
+                                var maxLen = CafFieldValidator.MaxLen(f, eff);
+
+                                if (f.Type == CafFieldType.TextArea)
+                                {
+                                    <textarea id="caf_@f.Name"
+                                              name="@f.Name"
+                                              rows="2"
+                                              maxlength="@maxLen"
+                                              class="@cls"
+                                              required
+                                              data-caf-rule="@rule">@Val(f.Name)</textarea>
+                                }
+                                else
+                                {
+                                    <input id="caf_@f.Name"
+                                           name="@f.Name"
+                                           type="text"
+                                           inputmode="@CafFieldValidator.InputMode(eff)"
+                                           autocomplete="off"
+                                           maxlength="@maxLen"
+                                           placeholder="@CafFieldValidator.Example(eff)"
+                                           class="@cls"
+                                           required
+                                           data-caf-rule="@rule"
+                                           value="@(f.Type == CafFieldType.Number ? ValuePlain(f.Name) : Val(f.Name))" />
+                                }
+
+                                <div class="caf-field-error" id="caf_err_@f.Name" role="alert">@err</div>
+                            }
+                            else
+                            {
+                            switch (f.Type)
                             {
                                 case CafFieldType.TextArea:
 
@@ -151,30 +216,11 @@
                                             -- Please Select --
                                         </option>
 
-                                        @foreach (var opt in f.Options ?? Array.Empty<string>())
+                                        @foreach (var (optValue, optLabel) in OptionsFor(f))
                                         {
-                                            var pipe = opt.IndexOf('|');
-
-                                            var optValue = pipe >= 0
-                                                ? opt[..pipe]
-                                                : opt;
-
-                                            var optLabel = pipe >= 0
-                                                ? opt[(pipe + 1)..]
-                                                : opt;
-
-                                            if (optValue == current)
-                                            {
-                                                <option value="@optValue" selected>
-                                                    @optLabel
-                                                </option>
-                                            }
-                                            else
-                                            {
-                                                <option value="@optValue">
-                                                    @optLabel
-                                                </option>
-                                            }
+                                            <option value="@optValue" selected="@(optValue == current)">
+                                                @optLabel
+                                            </option>
                                         }
 
                                     </select>
@@ -191,6 +237,9 @@
                                            value="@Val(f.Name)" />
 
                                     break;
+                            }
+
+                                <div class="caf-field-error" id="caf_err_@f.Name" role="alert">@FieldError(f.Name)</div>
                             }
 
                         </div>
@@ -219,6 +268,7 @@
 
                             <label>
                                 @f.Label
+                                <span class="caf-required">*</span>
                             </label>
 
                             @if (f.Type == CafFieldType.Select ||
@@ -231,18 +281,8 @@
                                         -- Select --
                                     </option>
 
-                                    @foreach (var opt in f.Options ?? Array.Empty<string>())
+                                    @foreach (var (optValue, optLabel) in OptionsFor(f))
                                     {
-                                        var pipe = opt.IndexOf('|');
-
-                                        var optValue = pipe >= 0
-                                            ? opt[..pipe]
-                                            : opt;
-
-                                        var optLabel = pipe >= 0
-                                            ? opt[(pipe + 1)..]
-                                            : opt;
-
                                         <option value="@optValue">
                                             @optLabel
                                         </option>
@@ -250,26 +290,17 @@
 
                                 </select>
                             }
-                            else if (f.Type == CafFieldType.Number)
-                            {
-                                <input type="number"
-                                       step="1"
-                                       class="form-control caf-sub-input"
-                                       data-field="@f.Name" />
-                            }
-                            else if (f.Type == CafFieldType.Decimal)
-                            {
-                                <input type="number"
-                                       step="@f.DecimalStep"
-                                       class="form-control caf-sub-input"
-                                       data-field="@f.Name" />
-                            }
                             else
                             {
+                                var subEff = CafFieldValidator.Effective(f);
+
                                 <input type="text"
+                                       inputmode="@CafFieldValidator.InputMode(subEff)"
+                                       autocomplete="off"
+                                       maxlength="@CafFieldValidator.MaxLen(f, subEff)"
                                        class="form-control caf-sub-input"
-                                       maxlength="@f.MaxLength"
-                                       data-field="@f.Name" />
+                                       data-field="@f.Name"
+                                       data-caf-rule="@CafFieldValidator.RuleName(subEff)" />
                             }
 
                         </div>
@@ -365,7 +396,7 @@
                 </legend>
 
                 <p class="tl-note">
-                    Accepted: PDF, JPG or PNG, up to 5 MB per file. A document you uploaded
+                    Accepted: PDF, JPG or PNG, up to 1 MB per file. A document you uploaded
                     earlier is kept unless you choose a new file for it.
                 </p>
 

@@ -255,13 +255,7 @@
                                 <div class="tl-history-body">
                                     <div class="tl-history-action">@doc.Stage</div>
                                     <div class="tl-history-meta">
-                                        <button type="button" class="btn btn-sm btn-secondary tl-stage-preview-btn"
-                                                data-preview-url="@Url.Action("PreviewStageDocument", new { docId = doc.WorkflowSupportingDocumentId })"
-                                                data-content-type="@doc.ContentType"
-                                                data-file-name="@doc.FileName">
-                                            <i class="fas fa-eye"></i> @doc.FileName
-                                        </button>
-                                        <a href="@Url.Action("DownloadStageDocument", new { docId = doc.WorkflowSupportingDocumentId })" title="Download"><i class="fas fa-download"></i></a><br />
+                                        <a href="@Url.Action("DownloadStageDocument", new { docId = doc.WorkflowSupportingDocumentId })" target="_blank">@doc.FileName</a><br />
                                         Uploaded by @uploaderName on @doc.UploadedDate.ToLocalTime().ToString("dd-MM-yyyy hh:mm tt")
                                     </div>
                                 </div>
@@ -273,7 +267,15 @@
                 <fieldset class="tl-section tl-card-green">
                     <legend><i class="fa-solid fa-stamp"></i> Final Approval</legend>
                     <p class="tl-note">This application has reached the final stage (Approval). Approve it to finish the process, return it to the applicant if something needs correcting, or reject it outright.</p>
+                    @if (ViewBag.ApprovalDocumentUrl is string approvalDocUrl && !string.IsNullOrEmpty(approvalDocUrl))
+                    {
+                        <p class="tl-note">Review (and edit, if needed) the approval document before approving &mdash; the applicant downloads it exactly as you save it.</p>
+                    }
                     <div class="tl-officer-actions-group">
+                        @if (ViewBag.ApprovalDocumentUrl is string approvalDocLink && !string.IsNullOrEmpty(approvalDocLink))
+                        {
+                            <a id="btnViewApprovalDoc" class="btn btn-primary" href="@approvalDocLink"><i class="fa-solid fa-file-word"></i> View Approval Document</a>
+                        }
                         <button type="button" id="btnApprove" class="btn btn-success">Approve Application</button>
                         <button type="button" id="btnReject" class="btn btn-danger">Reject Application</button>
                         @if (revertTarget != null)

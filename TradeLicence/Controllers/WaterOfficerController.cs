@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using TradeLicence.Data;
+using TradeLicence.Helpers;
 using TradeLicence.Models;
 using TradeLicence.Services;
 using WaterConnection.Data;
@@ -24,9 +25,16 @@ namespace WaterConnection.Controllers
         private readonly ApplicationDbContext _sharedContext;
         private readonly IFileEncryptionService _encryption;
         private readonly WorkflowEngineService<WaterConnectionApplication> _engine;
+        private readonly ServiceApprovalDocumentService _approvalDocs;
+        private readonly OnlineApprovalLetterBuilder _letters;
+        private readonly ILogger<WaterOfficerController> _logger;
 
-        public WaterOfficerController(WaterApplicationDbContext waterContext, ApplicationDbContext sharedContext, IFileEncryptionService encryption)
+        public WaterOfficerController(WaterApplicationDbContext waterContext, ApplicationDbContext sharedContext, IFileEncryptionService encryption,
+                                      ServiceApprovalDocumentService approvalDocs, OnlineApprovalLetterBuilder letters, ILogger<WaterOfficerController> logger)
         {
+            _approvalDocs = approvalDocs;
+            _letters = letters;
+            _logger = logger;
             _waterContext = waterContext;
             _sharedContext = sharedContext;
             _encryption = encryption;
@@ -89,13 +97,15 @@ namespace WaterConnection.Controllers
 
             var currentStage = application.CurrentStage;
 
-            var forwardableByStage = await _engine.GetForwardableOfficersAsync(currentStage, officer.OfficerId);
+            var forwardableByStage = await _engine.GetForwardableOfficersAsync(currentStage);
             var (history, officerNames, revertTarget) = await _engine.GetHistoryContextAsync(id, currentStage);
             var (stageDocuments, stageDocOfficerNames) = await _engine.GetStageDocumentsAsync(id);
             var payment = await _engine.GetPaymentAsync(id);
 
             ViewBag.CurrentStage = currentStage;
             ViewBag.IsFinalStage = _engine.IsFinalStage(currentStage);
+            // Final-stage "View Approval Document" button (the Water letter the applicant will download).
+            ViewBag.ApprovalDocumentUrl = Url.Action(nameof(ApprovalDocument), new { id });
             ViewBag.ForwardableByStage = forwardableByStage;
             ViewBag.WorkflowHistory = history;
             ViewBag.OfficerNames = officerNames;
@@ -142,6 +152,89 @@ namespace WaterConnection.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // ---------------- Approval document (the GM reviews / edits the Water letter before approving) ----------------
+
+        // The officer holding the application at the Approval stage (or, if it is unassigned, any officer whose
+        // designation owns that stage) may edit the letter until it is approved or rejected.
+        private bool CanEditApprovalDocument(WaterConnectionApplication app, Officer officer)
+        {
+            if (!_engine.IsFinalStage(app.CurrentStage) || app.Status == "Approved" || app.Status == "Rejected") return false;
+            if (app.AssignedOfficerId.HasValue) return app.AssignedOfficerId.Value == officer.OfficerId;
+            return string.Equals(officer.Designation, OfficerWorkflow.StageToDesignation[app.CurrentStage], StringComparison.OrdinalIgnoreCase);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ApprovalDocument(int id)
+        {
+            var officer = await GetCurrentWaterOfficerAsync();
+            if (officer == null) return Forbid();
+            var app = await _waterContext.WaterConnectionApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+            if (app == null) return NotFound();
+
+            var canEdit = CanEditApprovalDocument(app, officer);
+            var state = await _approvalDocs.GetAsync(ServiceApprovalDocumentService.WaterService, id,
+                () => _letters.BuildWaterAsync(id, canEdit ? officer : null));
+            return View(new ApprovalDocumentVm
+            {
+                ApplicationId = id,
+                Heading = "Water Connection",
+                Subheading = app.Name + " \u2022 Application No. " + app.ApplicationId,
+                Status = app.Status ?? string.Empty,
+                CurrentStage = app.CurrentStage,
+                Blocks = state.Blocks,
+                CanEdit = canEdit,
+                IsEdited = state.IsEdited,
+                LastEditedBy = state.LastEditedBy,
+                LastEditedDate = state.LastEditedUtc
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveApprovalDocument(int id, [FromBody] ApprovalDocumentSaveRequest request)
+        {
+            var officer = await GetCurrentWaterOfficerAsync();
+            if (officer == null) return Forbid();
+            var app = await _waterContext.WaterConnectionApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+            if (app == null) return NotFound();
+            if (!CanEditApprovalDocument(app, officer)) return BadRequest(new { error = "This document can no longer be edited by you." });
+
+            var blocks = CafApprovalDocumentModel.Sanitize(request?.Blocks, out var error);
+            if (blocks == null) return BadRequest(new { error });
+
+            await _approvalDocs.SaveAsync(ServiceApprovalDocumentService.WaterService, id, blocks, officer.OfficerId);
+            return Json(new { ok = true, savedAt = DateTime.Now.ToString("dd-MM-yyyy hh:mm tt") });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetApprovalDocument(int id)
+        {
+            var officer = await GetCurrentWaterOfficerAsync();
+            if (officer == null) return Forbid();
+            var app = await _waterContext.WaterConnectionApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+            if (app == null) return NotFound();
+            if (!CanEditApprovalDocument(app, officer)) return BadRequest(new { error = "This document can no longer be edited by you." });
+
+            await _approvalDocs.ResetAsync(ServiceApprovalDocumentService.WaterService, id);
+            return Json(new { ok = true });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ApprovalDocumentPdf(int id)
+        {
+            var officer = await GetCurrentWaterOfficerAsync();
+            if (officer == null) return Forbid();
+            var app = await _waterContext.WaterConnectionApplications.AsNoTracking().FirstOrDefaultAsync(a => a.ApplicationId == id);
+            if (app == null) return NotFound();
+
+            var canEdit = CanEditApprovalDocument(app, officer);
+            var bytes = await _approvalDocs.RenderPdfAsync(ServiceApprovalDocumentService.WaterService, id,
+                () => _letters.BuildWaterAsync(id, canEdit ? officer : null));
+            Response.Headers["Cache-Control"] = "no-store";
+            return File(bytes, "application/pdf");
+        }
+
         // ---------------- Final Approval ----------------
 
         [HttpPost]
@@ -153,6 +246,11 @@ namespace WaterConnection.Controllers
 
             var result = await _engine.ApproveApplicationAsync(id, remarks);
             if (!result.Success) return BadRequest(new { error = result.Error });
+
+            // Freeze the letter as the GM left it (generates it if he never opened it). If this fails the approval
+            // still stands: the applicant's download falls back to generating the same letter.
+            try { await _approvalDocs.EnsureSnapshotAsync(ServiceApprovalDocumentService.WaterService, id, () => _letters.BuildWaterAsync(id, officer)); }
+            catch (Exception ex) { _logger.LogError(ex, "Could not snapshot the Water approval document of application {Id}", id); }
 
             TempData["OfficerActionMessage"] = result.Message;
             TempData["OfficerActionType"] = "approve";

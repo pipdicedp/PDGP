@@ -38,10 +38,12 @@ namespace TradeLicence.Services
     public class CafFormService : ICafFormService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICafLookupService _lookups;
 
-        public CafFormService(ApplicationDbContext context)
+        public CafFormService(ApplicationDbContext context, ICafLookupService lookups)
         {
             _context = context;
+            _lookups = lookups;
         }
 
         // ---------------- connection helper ----------------
@@ -145,8 +147,9 @@ namespace TradeLicence.Services
                         ? dt.Date : (object)DBNull.Value;
 
                 default:
-                    // Select options may be encoded "value|label" (see unitcategory) — store only the value.
-                    var pipe = raw.IndexOf('|');
+                    // Hard-coded Select options may be encoded "value|label" — store only the value.
+                    // Master-table values are already the exact text to store and are never split.
+                    var pipe = string.IsNullOrEmpty(f.Lookup) ? raw.IndexOf('|') : -1;
                     var value = pipe >= 0 ? raw[..pipe] : raw;
                     if (f.MaxLength.HasValue && value.Length > f.MaxLength.Value)
                         value = value[..f.MaxLength.Value];
@@ -211,6 +214,10 @@ namespace TradeLicence.Services
         {
             var status = await GetStatusAsync(loginId);
             var steps = TradeLicence.Helpers.CafFormMetadata.Steps;
+
+            // Make sure the master-table snapshot is loaded, so DisplayValue can turn stored codes into labels
+            // (preview, officers' views and PDFs all go through here).
+            await _lookups.EnsureAllLoadedAsync();
 
             var vm = new CafPreviewViewModel
             {

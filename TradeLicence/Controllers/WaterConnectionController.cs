@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -14,10 +14,15 @@ namespace WaterConnection.Controllers
     {
         private readonly WaterApplicationDbContext _context;
         private readonly WorkflowEngineService<WaterConnectionApplication> _engine;
+        private readonly ServiceApprovalDocumentService _approvalDocs;
+        private readonly OnlineApprovalLetterBuilder _letters;
 
-        public WaterConnectionController(WaterApplicationDbContext context, ApplicationDbContext sharedContext)
+        public WaterConnectionController(WaterApplicationDbContext context, ApplicationDbContext sharedContext,
+                                         ServiceApprovalDocumentService approvalDocs, OnlineApprovalLetterBuilder letters)
         {
             _context = context;
+            _approvalDocs = approvalDocs;
+            _letters = letters;
             _engine = new WorkflowEngineService<WaterConnectionApplication>(context, sharedContext, "Water");
         }
 
@@ -428,6 +433,28 @@ namespace WaterConnection.Controllers
                 : new List<WaterConnectionApplication>();
 
             return View(applications);
+        }
+
+        // Download of the approval letter the GM signed off -- only for the owner, only once Approved.
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> DownloadApproval(int id)
+        {
+            var userId = GetCurrentUserId();
+            if (!userId.HasValue)
+                return Forbid();
+
+            var application = await _context.WaterConnectionApplications.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.ApplicationId == id && a.UserId == userId.Value);
+
+            if (application == null || !string.Equals(application.Status, "Approved", StringComparison.OrdinalIgnoreCase))
+                return NotFound();
+
+            // The letter exactly as the GM left it when he approved (or the generated one if he never edited it).
+            var bytes = await _approvalDocs.RenderPdfAsync(ServiceApprovalDocumentService.WaterService, id,
+                () => _letters.BuildWaterAsync(id, null));
+
+            return File(bytes, "application/pdf", $"WaterConnection_{id}_CommencementLetter.pdf");
         }
 
         // Submission acknowledgement for a single application -- reachable only by its

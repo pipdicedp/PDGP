@@ -1,0 +1,140 @@
+﻿@model TradeLicence.Models.ApprovalDocumentVm
+@{
+    ViewData["Title"] = "Approval Document — " + Model.Heading;
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/caf_css/caf.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/caf_css/caf_approval_editor.css" asp-append-version="true" />
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">📝</span>
+                <div>
+                    <h3>Approval Document &mdash; @Model.Heading</h3>
+                    <p>@Model.Subheading &bull; Stage: @Model.CurrentStage &bull; Status: @Model.Status</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="aed"
+             data-can-edit="@(Model.CanEdit ? "true" : "false")"
+             data-save-url="@Url.Action("SaveApprovalDocument", new { id = Model.ApplicationId })"
+             data-reset-url="@Url.Action("ResetApprovalDocument", new { id = Model.ApplicationId })"
+             data-pdf-url="@Url.Action("ApprovalDocumentPdf", new { id = Model.ApplicationId })">
+
+            @Html.AntiForgeryToken()
+
+            @if (Model.CanEdit)
+            {
+                <div class="alert alert-info caf-alert">
+                    <strong>This is the final document the applicant will download.</strong>
+                    It is filled in from the applicant's CAF. Click into any line to edit it, then press
+                    <em>Save</em>. After you approve the application the applicant gets exactly what you saved,
+                    as a PDF that cannot be edited.
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning caf-alert">
+                    <strong>Read-only.</strong>
+                    @if (Model.Status == "Approved")
+                    {
+                        <text>This application has been approved, so its document can no longer be edited.</text>
+                    }
+                    else if (Model.Status == "Rejected")
+                    {
+                        <text>This application was rejected.</text>
+                    }
+                    else
+                    {
+                        <text>Only the officer who holds the application at the Approval stage can edit this document.</text>
+                    }
+                </div>
+            }
+
+            @if (Model.CanEdit)
+            {
+                <div class="aed-toolbar" id="aedToolbar" role="toolbar" aria-label="Document tools">
+                    <button type="button" class="aed-tool" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+                    <span class="aed-sep"></span>
+                    <button type="button" class="aed-tool" data-cmd="align-left" title="Align left"><i class="fa-solid fa-align-left"></i></button>
+                    <button type="button" class="aed-tool" data-cmd="align-center" title="Centre"><i class="fa-solid fa-align-center"></i></button>
+                    <button type="button" class="aed-tool" data-cmd="align-right" title="Align right"><i class="fa-solid fa-align-right"></i></button>
+                    <button type="button" class="aed-tool" data-cmd="align-justify" title="Justify"><i class="fa-solid fa-align-justify"></i></button>
+                    <span class="aed-sep"></span>
+                    <button type="button" class="aed-tool" data-cmd="outdent" title="Decrease indent"><i class="fa-solid fa-outdent"></i></button>
+                    <button type="button" class="aed-tool" data-cmd="indent" title="Increase indent"><i class="fa-solid fa-indent"></i></button>
+                    <span class="aed-sep"></span>
+                    <button type="button" class="aed-tool aed-tool-text" data-cmd="add" title="Add a paragraph below the selected one"><i class="fa-solid fa-plus"></i> Paragraph</button>
+                    <button type="button" class="aed-tool" data-cmd="up" title="Move up"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button type="button" class="aed-tool" data-cmd="down" title="Move down"><i class="fa-solid fa-arrow-down"></i></button>
+                    <button type="button" class="aed-tool aed-tool-danger" data-cmd="delete" title="Delete the selected paragraph"><i class="fa-solid fa-trash"></i></button>
+                    <span class="aed-spacer"></span>
+                    <span class="aed-status" id="aedStatus">
+                        @if (Model.IsEdited && Model.LastEditedDate.HasValue)
+                        {
+                            <text>Last saved @Model.LastEditedDate.Value.ToLocalTime().ToString("dd-MM-yyyy hh:mm tt")@(string.IsNullOrEmpty(Model.LastEditedBy) ? "" : " by " + Model.LastEditedBy)</text>
+                        }
+                        else
+                        {
+                            <text>Not edited yet</text>
+                        }
+                    </span>
+                    <button type="button" class="btn btn-primary aed-save" id="aedSave"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                    <button type="button" class="btn btn-secondary" id="aedPreviewPdf"><i class="fa-solid fa-file-pdf"></i> Save &amp; Preview PDF</button>
+                </div>
+            }
+            else
+            {
+                <div class="aed-toolbar">
+                    <span class="aed-status">
+                        @if (Model.IsEdited && Model.LastEditedDate.HasValue)
+                        {
+                            <text>Last edited @Model.LastEditedDate.Value.ToLocalTime().ToString("dd-MM-yyyy hh:mm tt")@(string.IsNullOrEmpty(Model.LastEditedBy) ? "" : " by " + Model.LastEditedBy)</text>
+                        }
+                    </span>
+                    <span class="aed-spacer"></span>
+                    <button type="button" class="btn btn-secondary" id="aedPreviewPdf"><i class="fa-solid fa-file-pdf"></i> Preview PDF</button>
+                </div>
+            }
+
+            <div class="aed-paper-wrap">
+                <div class="aed-paper" id="aedPaper" aria-label="Approval document"></div>
+            </div>
+
+            <script id="aed-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Blocks, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))</script>
+
+            <div class="tl-actions">
+                <a class="btn btn-secondary" href="@Url.Action("ViewApplication", new { id = Model.ApplicationId })">&laquo; Back to Application</a>
+                @if (Model.CanEdit)
+                {
+                    <button type="button" class="btn btn-warning" id="aedReset"><i class="fa-solid fa-rotate-left"></i> Discard my edits</button>
+                }
+            </div>
+        </div>
+
+        <div id="aedPreviewModal" class="aed-modal" style="display:none;">
+            <div class="aed-modal-box">
+                <div class="aed-modal-head">
+                    <span>PDF preview &mdash; exactly what the applicant will download</span>
+                    <button type="button" class="aed-modal-close" id="aedPreviewClose" aria-label="Close">&times;</button>
+                </div>
+                <iframe id="aedPreviewFrame" title="PDF preview"></iframe>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/caf_js/caf_approval_editor.js" asp-append-version="true"></script>
+}

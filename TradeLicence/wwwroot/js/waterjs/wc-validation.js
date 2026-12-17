@@ -30,6 +30,54 @@
             });
         }
 
+        // ---- Block special characters on all text fields except Email (and PhoneNumber, handled above) ----
+        var formScope = document.getElementById("aqWaterForm") || document;
+        var fields = formScope.querySelectorAll("input, textarea");
+        var excludedTypes = ["email", "hidden", "submit", "button", "reset", "checkbox", "radio", "file", "date", "time", "datetime-local", "month", "week", "color", "range", "image"];
+
+        fields.forEach(function (field) {
+            var type = (field.type || "").toLowerCase();
+            var isEmailField = type === "email" || /email/i.test(field.id) || /email/i.test(field.name);
+            var isPhoneField = field.id === "PhoneNumber";
+
+            if (isEmailField || isPhoneField || excludedTypes.indexOf(type) !== -1) {
+                return;
+            }
+
+            // Allow letters, numbers, and spaces (plus newlines in textareas)
+            var isTextarea = field.tagName.toLowerCase() === "textarea";
+            var disallowedRegex = isTextarea ? /[^a-zA-Z0-9\s]/g : /[^a-zA-Z0-9 ]/g;
+            var allowedCharRegex = isTextarea ? /[a-zA-Z0-9\s]/ : /[a-zA-Z0-9 ]/;
+
+            field.addEventListener("input", function () {
+                var cleaned = field.value.replace(disallowedRegex, "");
+                if (cleaned !== field.value) {
+                    field.value = cleaned;
+                }
+            });
+
+            field.addEventListener("keypress", function (e) {
+                if (e.ctrlKey || e.metaKey || e.altKey) {
+                    return;
+                }
+                var char = String.fromCharCode(e.which || e.keyCode);
+                if (!allowedCharRegex.test(char)) {
+                    e.preventDefault();
+                }
+            });
+
+            field.addEventListener("paste", function (e) {
+                var pasted = (e.clipboardData || window.clipboardData).getData("text");
+                if (disallowedRegex.test(pasted)) {
+                    e.preventDefault();
+                    var cleaned = pasted.replace(disallowedRegex, "");
+                    var start = field.selectionStart;
+                    var end = field.selectionEnd;
+                    field.value = field.value.slice(0, start) + cleaned + field.value.slice(end);
+                }
+            });
+        });
+
         // ---- Show the "please fill all mandatory fields" popup whenever the client-side
         // validator blocks a submit attempt on the water connection application form. ----
         if (typeof jQuery === "undefined") {
