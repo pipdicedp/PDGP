@@ -1,4 +1,4 @@
-# PDGP / TradeLicence — WaterConnection module: documents stored in the DB
+# PDGP / InvestPuducherry — WaterConnection module: documents stored in the DB
 
 Uploaded documents are stored as bytes directly in the database
 (`Application_Documents.File_Path`, `varbinary(max)`) instead of on the web
@@ -25,12 +25,12 @@ server. That's the only schema requirement — nothing else needs to change.
 
 ## Files touched (this correction)
 
-- `TradeLicence/Models/ApplicationDocument.cs` — removed `FileName` /
+- `InvestPuducherry/Models/ApplicationDocument.cs` — removed `FileName` /
   `ContentType` properties; only `FileContent` (mapped to `File_Path`)
   remains
-- `TradeLicence/Data/WaterApplicationDbContext.cs` — removed the mappings
+- `InvestPuducherry/Data/WaterApplicationDbContext.cs` — removed the mappings
   for the two dropped columns
-- `TradeLicence/Controllers/WaterConnectionController.cs` — `AddDocument`
+- `InvestPuducherry/Controllers/WaterConnectionController.cs` — `AddDocument`
   no longer sets a filename/content type; `Document(int id)` now sniffs the
   content type from the file's bytes via a new `DetectFileType` helper
 - `Database/AlterApplicationDocuments_BinaryStorage.sql` — removed (no

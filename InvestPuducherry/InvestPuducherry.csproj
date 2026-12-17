@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- iTextSharp 5.5.13.6 targets .NET Framework but works fine here; silence the compatibility notice -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+    <UserSecretsId>60beb1d9-6df9-4ee7-980e-d8fdd374eca6</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="itext" Version="9.7.0" />
+    <PackageReference Include="iTextSharp" Version="5.5.13.6" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
+    <!-- Add relational provider so ModelBuilder relational extensions (ToTable, HasColumnType, HasDefaultValue) are available -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageReference Include="QuestPDF" Version="2026.7.2" />
+    <PackageReference Include="TapInAuth.Email.Smtp" Version="0.5.1" />
+  </ItemGroup>
+
+</Project>

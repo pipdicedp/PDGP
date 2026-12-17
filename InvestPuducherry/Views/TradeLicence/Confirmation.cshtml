@@ -1,0 +1,70 @@
+﻿@model InvestPuducherry.Models.TradeLicenceApplication
+@{
+    ViewData["Title"] = "Application Acknowledgement";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/site.css" />
+}
+
+<div class="ack-container">
+
+    <div class="ack-header">
+        <span class="ack-success-badge">
+            <i class="fas fa-check-circle"></i> Application Submitted Successfully
+        </span>
+        <h2>Trade Licence Application — Acknowledgement Slip</h2>
+        <p>Government of Puducherry &bull; Local Administration Department</p>
+    </div>
+
+    <div class="ack-appno">
+        <div class="label">Application Number</div>
+        <div class="value">@(Model.ApplicationNumber ?? "—")</div>
+    </div>
+
+    <table class="ack-table">
+        <tr>
+            <th>Applicant Name</th>
+            <td>@Model.ApplicantName</td>
+        </tr>
+        <tr>
+            <th>Trade / Establishment Name</th>
+            <td>@Model.NameAndStyleOfFactory</td>
+        </tr>
+        <tr>
+            <th>Mobile Number</th>
+            <td>@Model.MobileNumber</td>
+        </tr>
+        <tr>
+            <th>Purpose of Licence</th>
+            <td>@Model.PurposeOfLicence</td>
+        </tr>
+        <tr>
+            <th>Trade Place Address</th>
+            <td>@Model.TradePlaceCommunicationAddress</td>
+        </tr>
+        <tr>
+            <th>Date of Submission</th>
+            <td>@Model.CreatedDate.ToLocalTime().ToString("dd-MM-yyyy, hh:mm tt")</td>
+        </tr>
+        <tr>
+            <th>Current Status</th>
+            <td><span class="myapps-status-badge myapps-status-submitted">@Model.Status</span></td>
+        </tr>
+    </table>
+
+    <div class="ack-note">
+        <i class="fas fa-info-circle"></i>
+        Please keep this acknowledgement for your records. You can track the status of your application anytime from your dashboard using the Application Number above.
+    </div>
+
+    <div class="ack-actions">
+        <a class="btn btn-primary" href="@Url.Action("DownloadAcknowledgement", "TradeLicence", new { id = Model.ApplicationId })">
+            <i class="fas fa-download"></i> Download PDF
+        </a>
+        <a class="btn btn-secondary" href="@Url.Action("Index", "Dashboard")">
+            Back to Dashboard
+        </a>
+    </div>
+
+</div>

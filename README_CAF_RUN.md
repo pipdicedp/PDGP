@@ -11,16 +11,16 @@ constraints on the four main CAF tables. (The app also adds the Id keys by
 itself on first use if the login in the connection string may ALTER tables.)
 
 ## 2. Connection string
-Edit TradeLicence/appsettings.json -> ConnectionStrings:DefaultConnection
+Edit InvestPuducherry/appsettings.json -> ConnectionStrings:DefaultConnection
 so it points at your SQL Server.
 
 ## 3. Run
-Needs the .NET SDK that matches TradeLicence/TradeLicence.csproj.
+Needs the .NET SDK that matches InvestPuducherry/InvestPuducherry.csproj.
 
-    cd TradeLicence
+    cd InvestPuducherry
     dotnet run
 
-or open TradeLicence.slnx in Visual Studio and press F5.
+or open InvestPuducherry.slnx in Visual Studio and press F5.
 
 ## 4. Use the CAF
 Log in as a citizen (not an officer) -> menu "Common Application Form"
@@ -31,6 +31,6 @@ Step 6 button "Save & Submit Application" marks the application submitted.
 
 ## Notes
 - To make a document mandatory, add Required = true to its line in
-  TradeLicence/Helpers/CafFormMetadata.cs (Step 6).
+  InvestPuducherry/Helpers/CafFormMetadata.cs (Step 6).
 - Hosting on IIS: raise maxAllowedContentLength (web.config) above ~50 MB,
   otherwise IIS blocks large uploads before the app sees them.
