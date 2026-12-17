@@ -185,7 +185,7 @@ else
 
     builder.Services.AddHttpClient<IOtpEmailSender, BrevoApiOtpEmailSender>();
 
-
+builder.Services.AddScoped<InvestPuducherry.Interfaces.ICafLookupService, InvestPuducherry.Services.CafLookupService>();
 
 var app = builder.Build();
 
