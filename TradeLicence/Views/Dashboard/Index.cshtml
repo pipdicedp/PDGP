@@ -1,0 +1,201 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+}
+
+<div class="dashboard-wrapper">
+
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner dashboard-banner-photo">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">🗂️</span>
+                <div>
+                    <h3>Single Sign On Dashboard</h3>
+                    <p>Manage all your applications in one place</p>
+                </div>
+            </div>
+
+            <div class="dashboard-controls">
+                <input type="text" id="dashboardSearch" class="dashboard-search-input" placeholder="Search services..." />
+            </div>
+        </div>
+
+        <p id="dashboardNoResults" class="tl-note" style="display:none; text-align:center;">
+            No services match your search.
+        </p>
+
+        <p id="dashboardCount" class="dashboard-count"></p>
+
+        <div class="dashboard-cards" id="dashboardCards">
+
+            <div class="dashboard-card dashboard-accent-1" data-name="trade licence" data-category="licences">
+                <div class="card-icon">🏢</div>
+                <h4>Trade Licence</h4>
+                <p>Apply for New Trade Licence and Track Application Status</p>
+                <a asp-controller="TradeLicence" asp-action="Index" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-2" data-name="water management" data-category="utilities">
+                <div class="card-icon">💧</div>
+                <h4>Water Management</h4>
+                <p>Apply for New Trade Licence and Track Application Status</p>
+                <a asp-controller="WaterConnection" asp-action="Home" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-3" data-name="electricity management" data-category="utilities">
+                <div class="card-icon">⚡</div>
+                <h4>Electricity Management</h4>
+                <p>Apply for a New Electricity Connection and Track Application Status</p>
+                <a asp-controller="Electricity" asp-action="MyApplications" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-4" data-name="transport management" data-category="other">
+                <div class="card-icon">🚐</div>
+                <h4>Transport Management</h4>
+                <p>Apply for New Trade Licence and Track Application Status</p>
+                <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
+            </div>
+
+
+            <div class="dashboard-card dashboard-accent-5" data-name="firms registration" data-category="registration">
+                <div class="card-icon">👷</div>
+                <h4>Registration of Firms</h4>
+                <p>Apply for New Firms Registration and Track Application Status</p>
+                <a asp-controller="FirmRegistration" asp-action="MyApplications" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-1" data-name="society registration" data-category="registration">
+                <div class="card-icon">📝</div>
+                <h4>Registration / Renewal of Society under the Societies Registration Act 1860</h4>
+                <p>Apply for New Society Registration / Renewal and Track Application Status</p>
+                <a asp-controller="SocietyRegistration" asp-action="MyApplications" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-2" data-name="survey department" data-category="other">
+                <div class="card-icon">📐</div>
+                <h4>Survey Department</h4>
+                <p>Apply for New Trade Licence and Track Application Status</p>
+                <a asp-controller="TradeLicence" asp-action="Apply" class="dashboard-btn">New Application</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-3" data-name="fire service" data-category="other">
+                <div class="card-icon">🚒</div>
+                <h4>Fire Service</h4>
+                <p>Apply for Fire Service Approval and Track Application Status</p>
+
+                <a href="https://eodb.py.gov.in/Sector/FireAgencyLicense"
+                   class="dashboard-btn">
+                    New Application
+                </a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-3" data-name="society clearance" data-category="other">
+                <div class="card-icon">🏛️</div>
+                <h4>Society Clearance</h4>
+                <p>Apply for Society Name Availability and Track Application Status</p>
+
+                <a href="https://eodb.py.gov.in/Society/NameAvailability?servicedesc=Society"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="dashboard-btn">
+                    New Application
+                </a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-3" data-name="name availability of societies" data-category="other">
+                <div class="card-icon">📐</div>
+                <h4>Name Availability of Societies</h4>
+                <p>Apply for Name Availability of Societies and Track Application Status</p>
+                <a asp-controller="NameAvailability" asp-action="Create" class="dashboard-btn">New Application</a>
+                <a asp-controller="NameAvailability" asp-action="Index" class="dashboard-btn" style="background:#4a6b85;">View Submitted Requests</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-4" data-name="name availability of firms" data-category="other">
+                <div class="card-icon">🏢</div>
+                <h4>Name Availability of Firms</h4>
+                <p>Apply for Name Availability of Firms and Track Application Status</p>
+                <a asp-controller="NameAvailabilityFirm" asp-action="Create" class="dashboard-btn">New Application</a>
+                <a asp-controller="NameAvailabilityFirm" asp-action="Index" class="dashboard-btn" style="background:#4a6b85;">View Submitted Requests</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-5" data-name="name change of society" data-category="other">
+                <div class="card-icon">✍️</div>
+                <h4>Name Change of Society</h4>
+                <p>Request for change of Society Name / Business Place / Members and Track Application Status</p>
+                <a asp-controller="SocietyNameChange" asp-action="Create" class="dashboard-btn">New Application</a>
+                <a asp-controller="SocietyNameChange" asp-action="Index" class="dashboard-btn" style="background:#4a6b85;">View Submitted Requests</a>
+            </div>
+
+            <div class="dashboard-card dashboard-accent-4" data-name="name change of firms" data-category="other">
+                <div class="card-icon">✍️</div>
+                <h4>Name Change of Firms</h4>
+                <p>Request for change of Firm Name / Business Place / Partners and Track Application Status</p>
+                <a asp-controller="FirmNameChange" asp-action="Create" class="dashboard-btn">New Application</a>
+                <a asp-controller="FirmNameChange" asp-action="Index" class="dashboard-btn" style="background:#4a6b85;">View Submitted Requests</a>
+            </div>
+
+        </div>
+
+        <div class="dashboard-loadmore-wrap">
+            <button type="button" id="dashboardLoadMore" class="dashboard-loadmore-btn" style="display:none;">
+                Load more services
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            var searchInput = document.getElementById('dashboardSearch');
+            var cards = Array.prototype.slice.call(document.querySelectorAll('#dashboardCards .dashboard-card'));
+            var noResults = document.getElementById('dashboardNoResults');
+            var countLabel = document.getElementById('dashboardCount');
+            var loadMoreBtn = document.getElementById('dashboardLoadMore');
+            var pageSize = 12;   // cards shown per "page" — keeps 50+ services light to render
+            var visibleLimit = pageSize;
+
+            function getMatches() {
+                var term = (searchInput.value || '').toLowerCase().trim();
+                return cards.filter(function(card) {
+                    var name = card.getAttribute('data-name') || '';
+                    return name.indexOf(term) !== -1;
+                });
+            }
+
+            function render() {
+                var matches = getMatches();
+
+                cards.forEach(function(card) { card.classList.add('dashboard-card-hidden'); });
+                matches.slice(0, visibleLimit).forEach(function(card) { card.classList.remove('dashboard-card-hidden'); });
+
+                noResults.style.display = matches.length === 0 ? '' : 'none';
+
+                var shown = Math.min(visibleLimit, matches.length);
+                countLabel.textContent = matches.length === 0
+                    ? ''
+                    : 'Showing ' + shown + ' of ' + matches.length + ' services';
+
+                loadMoreBtn.style.display = matches.length > visibleLimit ? '' : 'none';
+            }
+
+            searchInput.addEventListener('input', function() {
+                visibleLimit = pageSize;
+                render();
+            });
+
+            loadMoreBtn.addEventListener('click', function() {
+                visibleLimit += pageSize;
+                render();
+            });
+
+            render();
+        })();
+    </script>
+}
