@@ -42,6 +42,11 @@ namespace InvestPuducherry.Data
         public DbSet<CafApprovalDocument> CafApprovalDocuments { get; set; } = null!;
         public DbSet<ServiceApprovalDocument> ServiceApprovalDocuments { get; set; } = null!;
 
+        public DbSet<FirmNameAvailability> FirmNameAvailabilities { get; set; } = null!;
+        public DbSet<FirmNameChangeRequest> FirmNameChangeRequests { get; set; } = null!;
+        public DbSet<SocietyNameAvailability> SocietyNameAvailabilities { get; set; } = null!;
+        public DbSet<SocietyNameChangeRequest> SocietyNameChangeRequests { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
