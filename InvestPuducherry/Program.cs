@@ -87,11 +87,12 @@ builder.Services.AddDbContext<ElectricityApplicationDbContext>(options =>
 // Restricted Drug Licence services (Form 20A / Form 21A)
 
 builder.Services.AddDbContext<DrugsApplicationDbContext>(options =>
-
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<SocietyRegistrationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<PortalCatalogDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<FirmRegistrationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<InvestPuducherry.Interfaces.ISiteToSiteApplicationService, InvestPuducherry.Services.SiteToSiteApplicationService>();
