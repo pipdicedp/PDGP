@@ -70,16 +70,19 @@ namespace InvestPuducherry.Services
         {
             var myStages = InvestPuducherry.Models.OfficerWorkflow.StagesForDesignation(designation);
 
-            return await Applications
+            var apps = await Applications
                 .Where(a => a.Status == "Submitted" &&
                     (
                         (a.AssignedOfficerId == null && myStages.Contains(a.CurrentStage))
                         || a.AssignedOfficerId == officerId
                     ))
-                .OrderByDescending(a => a.Id)
                 .ToListAsync();
-        }
 
+            // Newest first. Sorted here, not in SQL: "Id" is a computed property on some entities
+            // (e.g. WaterConnectionApplication.Id => ApplicationId) with no column behind it, so EF
+            // can't translate OrderBy on it.
+            return apps.OrderByDescending(a => a.Id).ToList();
+        }
         public async Task<TApp?> GetApplicationAsync(int id) => await Applications.FindAsync(id);
 
         // One entry per (stage, officer) for every stage AFTER the current
