@@ -16,7 +16,7 @@
     .fnc-btn.secondary { background: #777; }
     .fnc-btn.secondary:hover { background: #5f5f5f; }
     .fnc-table-wrap { overflow-x: auto; border: 1px solid #ddd; border-radius: 3px; }
-    .fnc-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 1250px; }
+    .fnc-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 1500px; }
     .fnc-table th { background: #eef4fa; color: #1f4e79; text-align: left; padding: 9px 8px; border-bottom: 2px solid #337ab7; white-space: nowrap; font-size: 11px; }
     .fnc-table td { padding: 8px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
     .fnc-table tbody tr:nth-child(even) { background: #fafcfe; }
@@ -24,6 +24,9 @@
     .fnc-table a.doc { color: #337ab7; text-decoration: underline; white-space: nowrap; }
     .fnc-empty { text-align: center; padding: 40px 10px; color: #777; font-size: 12px; }
     .fnc-badge { display: inline-block; background: #eef4fa; color: #1f4e79; border: 1px solid #c9dbf0; border-radius: 10px; padding: 1px 8px; font-size: 10px; font-weight: 700; }
+    .fnc-badge.submitted, .fnc-badge.pending { background: #fff5e5; color: #a35f00; border-color: #f0cf94; }
+    .fnc-badge.approved { background: #e8f5e9; color: #2e7d32; border-color: #b7dfb9; }
+    .fnc-badge.rejected { background: #fdecea; color: #c62828; border-color: #f3b9b4; }
 </style>
 
 <div class="fnc-list-card">
@@ -58,8 +61,11 @@
                             <th>Remarks</th>
                             <th>Change Request Form</th>
                             <th>Status</th>
+                            <th>Admin Remarks</th>
                             <th>Submitted By</th>
                             <th>Submitted On</th>
+                            <th>Reviewed By</th>
+                            <th>Reviewed On</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,9 +96,16 @@
                                         <span>-</span>
                                     }
                                 </td>
-                                <td><span class="fnc-badge">@row.RequestStatus</span></td>
+                                @{
+                                    var status = string.IsNullOrWhiteSpace(row.RequestStatus) ? "Submitted" : row.RequestStatus;
+                                    var badge = status.ToLowerInvariant();
+                                }
+                                <td><span class="fnc-badge @badge">@status</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(row.AdminRemarks) ? "-" : row.AdminRemarks)</td>
                                 <td>@(string.IsNullOrWhiteSpace(row.CreatedBy) ? "-" : row.CreatedBy)</td>
                                 <td style="white-space:nowrap;">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.ModifiedBy) ? "-" : row.ModifiedBy)</td>
+                                <td style="white-space:nowrap;">@(row.ModifiedOn?.ToString("dd-MM-yyyy HH:mm") ?? "-")</td>
                             </tr>
                             i++;
                         }

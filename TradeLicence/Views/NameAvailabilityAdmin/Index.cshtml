@@ -39,7 +39,7 @@
 <div class="naa-page">
     <div class="naa-head">
         <h2>Name Availability — Administrator</h2>
-        <p>Select a service to review the applicant's proposed names. Approve one name per request and it is sent back to the applicant.</p>
+        <p>Select a service to open its register. Each request is reviewed through the shared 4-stage Officer Workflow panel, where one proposed name is approved.</p>
     </div>
 
     <div class="naa-grid">
@@ -57,7 +57,7 @@
                     <div class="naa-stat"><span class="n">@sTotal</span><span class="l">Total</span></div>
                 </div>
                 <div class="naa-actions">
-                    <a asp-action="Society" asp-route-status="Pending" class="naa-btn">Review Pending (@sPending)</a>
+                    <a asp-action="Society" asp-route-status="Submitted" class="naa-btn">Review Pending (@sPending)</a>
                     <a asp-action="Society" asp-route-status="All" class="naa-btn secondary">All Society Requests</a>
                 </div>
             </div>
@@ -76,7 +76,7 @@
                     <div class="naa-stat"><span class="n">@fTotal</span><span class="l">Total</span></div>
                 </div>
                 <div class="naa-actions">
-                    <a asp-action="Firms" asp-route-status="Pending" class="naa-btn">Review Pending (@fPending)</a>
+                    <a asp-action="Firms" asp-route-status="Submitted" class="naa-btn">Review Pending (@fPending)</a>
                     <a asp-action="Firms" asp-route-status="All" class="naa-btn secondary">All Firm Requests</a>
                 </div>
             </div>

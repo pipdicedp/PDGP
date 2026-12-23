@@ -1,0 +1,156 @@
+@model TradeLicence.Models.FirmNameChangeRequest
+@{
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+    ViewData["Title"] = "Review - Name Change of Firms";
+
+    var row = Model!;
+    var status = string.IsNullOrWhiteSpace(row.RequestStatus) ? "Submitted" : row.RequestStatus;
+    var isOpen = status.Equals("Submitted", StringComparison.OrdinalIgnoreCase)
+                 || status.Equals("Pending", StringComparison.OrdinalIgnoreCase);
+    var badge = status.ToLowerInvariant();
+}
+
+<style>
+    .nca-page { padding: 22px 26px 40px; }
+    .nca-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .nca-head h2 { margin: 0; font-size: 19px; color: #1f4e79; font-weight: 700; }
+    .nca-head .sub { font-size: 12px; color: #666; margin-top: 3px; }
+    .nca-back { display: inline-block; padding: 7px 14px; border: 1px solid #cfdde9; border-radius: 3px; background: #f8fbfe; color: #1f4e79; font-size: 12px; text-decoration: none; }
+    .nca-back:hover { background: #eef4fa; color: #1f4e79; text-decoration: none; }
+    .nca-cols { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+    .nca-col { flex: 1 1 420px; min-width: 320px; }
+    .nca-panel { background: #fff; border: 1px solid #cfdde9; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.05); overflow: hidden; margin-bottom: 18px; }
+    .nca-panel-head { background: #1f4e79; color: #fff; padding: 11px 16px; font-size: 13px; font-weight: 700; }
+    .nca-panel-body { padding: 14px 16px 16px; }
+    .nca-kv { display: flex; gap: 8px; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed #edf1f5; }
+    .nca-kv:last-child { border-bottom: none; }
+    .nca-kv .k { flex: 0 0 160px; color: #666; }
+    .nca-kv .v { flex: 1 1 auto; color: #222; font-weight: 600; word-break: break-word; }
+    .nca-field { margin-bottom: 12px; }
+    .nca-field label { display: block; font-size: 12px; font-weight: 700; color: #333; margin-bottom: 5px; }
+    .nca-field textarea { width: 100%; min-height: 90px; border: 1px solid #c6d4e1; border-radius: 3px; padding: 7px 9px; font-size: 12px; resize: vertical; }
+    .nca-field textarea:focus { outline: none; border-color: #337ab7; box-shadow: 0 0 3px rgba(51,122,183,.4); }
+    .nca-btns { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .nca-btn { border: none; border-radius: 3px; padding: 9px 18px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .nca-btn.approve { background: #2e7d32; color: #fff; }
+    .nca-btn.approve:hover { background: #256428; }
+    .nca-btn.reject { background: #c62828; color: #fff; }
+    .nca-btn.reject:hover { background: #a31f1f; }
+    .nca-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; border: 1px solid; }
+    .nca-badge.submitted, .nca-badge.pending { background: #fff5e5; color: #a35f00; border-color: #f0cf94; }
+    .nca-badge.approved { background: #e8f5e9; color: #2e7d32; border-color: #b7dfb9; }
+    .nca-badge.rejected { background: #fdecea; color: #c62828; border-color: #f3b9b4; }
+    .nca-alert { padding: 10px 14px; border-radius: 4px; font-size: 12px; margin-bottom: 14px; }
+    .nca-alert.ok { background: #e8f5e9; border: 1px solid #b7dfb9; color: #2e7d32; }
+    .nca-alert.err { background: #fdecea; border: 1px solid #f3b9b4; color: #c62828; }
+    .nca-decision { background: #e8f5e9; border: 1px solid #b7dfb9; border-radius: 4px; padding: 12px 14px; font-size: 13px; color: #1b5e20; }
+    .nca-decision.rejected { background: #fdecea; border-color: #f3b9b4; color: #7a1f1a; }
+    .nca-docs a { display: inline-block; margin: 0 10px 4px 0; color: #337ab7; text-decoration: underline; font-size: 12px; }
+</style>
+
+<div class="nca-page">
+    <div class="nca-head">
+        <div>
+            <h2>Review — Firm Name Change (Ref. No: @row.RequestId)</h2>
+            <div class="sub">Check the uploaded FORM II and challan details, then approve or reject the request.</div>
+        </div>
+        <a asp-action="Firms" asp-route-status="Submitted" class="nca-back">&larr; Back to queue</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="nca-alert ok">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="nca-alert err">@TempData["Error"]</div>
+    }
+
+    <div class="nca-cols">
+
+        <div class="nca-col">
+            <div class="nca-panel">
+                <div class="nca-panel-head">Request Details</div>
+                <div class="nca-panel-body">
+                    <div class="nca-kv"><span class="k">Application No.</span><span class="v">@row.ApplicationNo</span></div>
+                    <div class="nca-kv"><span class="k">Requested Change For</span><span class="v">@row.RequestedChangeFor</span></div>
+                    <div class="nca-kv"><span class="k">Challan No.</span><span class="v">@(string.IsNullOrWhiteSpace(row.ChallanNo) ? "-" : row.ChallanNo)</span></div>
+                    <div class="nca-kv"><span class="k">Challan Date</span><span class="v">@(row.ChallanDate?.ToString("dd-MM-yyyy") ?? "-")</span></div>
+                    <div class="nca-kv"><span class="k">Amount</span><span class="v">@(row.Amount?.ToString("0.00") ?? "-")</span></div>
+                    <div class="nca-kv"><span class="k">Applicant Remarks</span><span class="v">@(string.IsNullOrWhiteSpace(row.Remarks) ? "-" : row.Remarks)</span></div>
+                    <div class="nca-kv"><span class="k">Submitted By</span><span class="v">@(string.IsNullOrWhiteSpace(row.CreatedBy) ? "-" : row.CreatedBy)</span></div>
+                    <div class="nca-kv"><span class="k">Submitted On</span><span class="v">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</span></div>
+                    <div class="nca-kv">
+                        <span class="k">Current Status</span>
+                        <span class="v"><span class="nca-badge @badge">@status</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nca-panel">
+                <div class="nca-panel-head">Uploaded Change Request Form (FORM II)</div>
+                <div class="nca-panel-body nca-docs">
+                    @if (!string.IsNullOrWhiteSpace(row.FormFilePath))
+                    {
+                        var label = string.IsNullOrWhiteSpace(row.FormFileName) ? "View / Download" : row.FormFileName;
+                        <a href="@row.FormFilePath" target="_blank">@label</a>
+                        @if (row.FormFileSizeKB.HasValue && row.FormFileSizeKB.Value > 0)
+                        {
+                            <span style="color:#777;font-size:12px;">(@(row.FormFileSizeKB.Value) KB)</span>
+                        }
+                    }
+                    else
+                    {
+                        <span style="color:#777;font-size:12px;">No form uploaded.</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="nca-col">
+            <div class="nca-panel">
+                <div class="nca-panel-head">Decision</div>
+                <div class="nca-panel-body">
+                    @if (isOpen)
+                    {
+                        <form asp-action="Decide" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="Firm" />
+                            <input type="hidden" name="id" value="@row.RequestId" />
+
+                            <div class="nca-field">
+                                <label for="remarks">Remarks to applicant (optional for approval, required for rejection)</label>
+                                <textarea id="remarks" name="remarks" placeholder="Remarks..."></textarea>
+                            </div>
+
+                            <div class="nca-btns">
+                                <button type="submit" name="decision" value="Approved" class="nca-btn approve">
+                                    Approve Request &amp; Send to Applicant
+                                </button>
+                                <button type="submit" name="decision" value="Rejected" class="nca-btn reject"
+                                        onclick="return confirm('Reject this request? The remarks will be sent to the applicant.');">
+                                    Reject Request
+                                </button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="nca-decision @(status.Equals("Rejected", StringComparison.OrdinalIgnoreCase) ? "rejected" : "")">
+                            <div style="margin-bottom:6px;">Decision recorded: <strong>@status</strong></div>
+                            @if (!string.IsNullOrWhiteSpace(row.AdminRemarks))
+                            {
+                                <div style="margin-top:6px;font-weight:400;">Remarks: @row.AdminRemarks</div>
+                            }
+                            <div style="margin-top:6px;font-size:11px;color:#4b7a4e;">
+                                By @(string.IsNullOrWhiteSpace(row.ModifiedBy) ? "-" : row.ModifiedBy)
+                                on @(row.ModifiedOn?.ToString("dd-MM-yyyy HH:mm") ?? "-")
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

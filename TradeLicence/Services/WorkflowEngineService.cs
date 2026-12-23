@@ -70,14 +70,18 @@ namespace TradeLicence.Services
         {
             var myStages = TradeLicence.Models.OfficerWorkflow.StagesForDesignation(designation);
 
-            return await Applications
+            // Sort on the client: some services map IWorkflowApplication.Id to a
+            // [NotMapped] alias (e.g. RequestId on the two Name Change tables),
+            // so OrderByDescending(a => a.Id) is not translatable to SQL for them.
+            var rows = await Applications
                 .Where(a => a.Status == "Submitted" &&
                     (
                         (a.AssignedOfficerId == null && myStages.Contains(a.CurrentStage))
                         || a.AssignedOfficerId == officerId
                     ))
-                .OrderByDescending(a => a.Id)
                 .ToListAsync();
+
+            return rows.OrderByDescending(a => a.Id).ToList();
         }
 
         public async Task<TApp?> GetApplicationAsync(int id) => await Applications.FindAsync(id);

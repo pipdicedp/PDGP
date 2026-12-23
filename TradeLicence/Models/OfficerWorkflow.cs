@@ -50,7 +50,8 @@ namespace TradeLicence.Models
         // ForwardToOfficer/ViewApplication filter Officers by — no extra
         // wiring needed for them to show up in the right "Forward To" list.
         public static readonly string[] AllDesignations =
-            new[] { "Admin" }.Concat(StageToDesignation.Values.Distinct()).ToArray();
+            new[] { "Admin", "Name Availability Admin", "Name Change Admin", "Society Admin" }
+                .Concat(StageToDesignation.Values.Distinct()).ToArray();
 
         // Reverse lookup — a Designation ("Manager") can cover more than one
         // stage, so this returns a list, not a single stage.

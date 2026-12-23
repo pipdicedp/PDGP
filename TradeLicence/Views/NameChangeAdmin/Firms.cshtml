@@ -1,0 +1,148 @@
+@model IEnumerable<TradeLicence.Models.FirmNameChangeRequest>
+@{
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+    ViewData["Title"] = "Name Change of Firms";
+
+    var statusFilter = (ViewData["StatusFilter"] as string) ?? "Submitted";
+    var rows = Model?.ToList() ?? new List<TradeLicence.Models.FirmNameChangeRequest>();
+
+    int total = ViewBag.Total ?? 0;
+    int pending = ViewBag.Pending ?? 0;
+    int approved = ViewBag.Approved ?? 0;
+    int rejected = ViewBag.Rejected ?? 0;
+
+    Func<string, string> tabClass = s =>
+        string.Equals(statusFilter, s, StringComparison.OrdinalIgnoreCase) ? "nca-tab active" : "nca-tab";
+}
+
+<style>
+    .nca-page { padding: 22px 26px 40px; }
+    .nca-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .nca-head h2 { margin: 0; font-size: 19px; color: #1f4e79; font-weight: 700; }
+    .nca-head .sub { font-size: 12px; color: #666; margin-top: 3px; }
+    .nca-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .nca-tab { display: inline-block; padding: 7px 14px; border: 1px solid #cfdde9; border-radius: 3px; background: #f8fbfe; color: #1f4e79; font-size: 12px; text-decoration: none; }
+    .nca-tab:hover { background: #eef4fa; text-decoration: none; color: #1f4e79; }
+    .nca-tab.active { background: #337ab7; border-color: #337ab7; color: #fff; font-weight: 700; }
+    .nca-panel { background: #fff; border: 1px solid #cfdde9; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .nca-table-wrap { overflow-x: auto; }
+    .nca-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1320px; }
+    .nca-table th { background: #eef4fa; color: #1f4e79; text-align: left; padding: 10px 9px; border-bottom: 2px solid #337ab7; white-space: nowrap; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; }
+    .nca-table td { padding: 9px; border-bottom: 1px solid #ececec; vertical-align: top; }
+    .nca-table tbody tr:nth-child(even) { background: #fafcfe; }
+    .nca-table tbody tr:hover { background: #f2f8ff; }
+    .nca-table a.doc { color: #337ab7; text-decoration: underline; white-space: nowrap; }
+    .nca-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 10px; font-weight: 700; border: 1px solid; }
+    .nca-badge.submitted, .nca-badge.pending, .nca-badge.returnedtoapplicant { background: #fff5e5; color: #a35f00; border-color: #f0cf94; }
+    .nca-badge.approved { background: #e8f5e9; color: #2e7d32; border-color: #b7dfb9; }
+    .nca-badge.rejected { background: #fdecea; color: #c62828; border-color: #f3b9b4; }
+    .nca-link { color: #337ab7; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .nca-link:hover { text-decoration: underline; }
+    .nca-empty { text-align: center; padding: 40px 12px; color: #777; font-size: 12px; }
+    .nca-alert { padding: 10px 14px; border-radius: 4px; font-size: 12px; margin-bottom: 14px; }
+    .nca-alert.ok { background: #e8f5e9; border: 1px solid #b7dfb9; color: #2e7d32; }
+    .nca-alert.err { background: #fdecea; border: 1px solid #f3b9b4; color: #c62828; }
+</style>
+
+<div class="nca-page">
+    <div class="nca-head">
+        <div>
+            <h2>Name Change of Firms</h2>
+            <div class="sub">Open any request to check the uploaded FORM II and challan details in the shared 4-stage Officer Workflow panel.</div>
+        </div>
+        <div>
+            <a asp-action="Index" class="nca-tab">&larr; Admin Home</a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="nca-alert ok">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="nca-alert err">@TempData["Error"]</div>
+    }
+
+    <div class="nca-tabs">
+        <a asp-action="Firms" asp-route-status="Submitted" class="@tabClass("Submitted")">Pending (@pending)</a>
+        <a asp-action="Firms" asp-route-status="Approved" class="@tabClass("Approved")">Approved (@approved)</a>
+        <a asp-action="Firms" asp-route-status="Rejected" class="@tabClass("Rejected")">Rejected (@rejected)</a>
+        <a asp-action="Firms" asp-route-status="All" class="@tabClass("All")">All (@total)</a>
+    </div>
+
+    <div class="nca-panel">
+        @if (rows.Count == 0)
+        {
+            <div class="nca-empty">No firm name change requests @(string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase) ? "found" : "with status \"" + statusFilter + "\"").</div>
+        }
+        else
+        {
+            <div class="nca-table-wrap">
+                <table class="nca-table">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Ref. No</th>
+                            <th>Requested Change For</th>
+                            <th>Application No.</th>
+                            <th>Challan No.</th>
+                            <th>Challan Date</th>
+                            <th>Amount</th>
+                            <th>Change Request Form</th>
+                            <th>Applicant Remarks</th>
+                            <th>Submitted By</th>
+                            <th>Submitted On</th>
+                            <th>Status</th>
+                            <th>Admin Remarks</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var i = 1; }
+                        @foreach (var row in rows)
+                        {
+                            var status = string.IsNullOrWhiteSpace(row.RequestStatus) ? "Submitted" : row.RequestStatus;
+                            var badge = status.ToLowerInvariant();
+                            <tr>
+                                <td>@i</td>
+                                <td>@row.RequestId</td>
+                                <td>@row.RequestedChangeFor</td>
+                                <td>@row.ApplicationNo</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.ChallanNo) ? "-" : row.ChallanNo)</td>
+                                <td style="white-space:nowrap;">@(row.ChallanDate?.ToString("dd-MM-yyyy") ?? "-")</td>
+                                <td>@(row.Amount?.ToString("0.00") ?? "-")</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(row.FormFilePath))
+                                    {
+                                        var label = string.IsNullOrWhiteSpace(row.FormFileName) ? "View / Download" : row.FormFileName;
+                                        <a class="doc" href="@row.FormFilePath" target="_blank">@label</a>
+                                        @if (row.FormFileSizeKB.HasValue && row.FormFileSizeKB.Value > 0)
+                                        {
+                                            <span style="color:#777;"> (@(row.FormFileSizeKB.Value) KB)</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(row.Remarks) ? "-" : row.Remarks)</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.CreatedBy) ? "-" : row.CreatedBy)</td>
+                                <td style="white-space:nowrap;">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</td>
+                                <td><span class="nca-badge @badge">@status</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(row.AdminRemarks) ? "-" : row.AdminRemarks)</td>
+                                <td>
+                                    <a class="nca-link" asp-controller="NameChangeFirmOfficer" asp-action="ViewApplication" asp-route-id="@row.RequestId">
+                                        @(status == "Submitted" ? "Review" : "View")
+                                    </a>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

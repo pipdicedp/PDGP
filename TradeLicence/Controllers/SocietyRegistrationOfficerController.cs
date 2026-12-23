@@ -41,7 +41,15 @@ namespace TradeLicence.Controllers
             if (officerId == null) return null;
 
             var officer = await _sharedContext.Officers.FindAsync(officerId.Value);
-            if (officer == null || !RegistrationWorkflowConfig.IsSocietyOfficer(officer.Department)) return null;
+            if (officer == null) return null;
+
+            // A Society Admin supervises the whole society workflow and may open
+            // any society application for read-only monitoring. The four stage
+            // officers are still identified by the society department.
+            if (string.Equals(officer.Designation, SocietyAdminController.AdminDesignation, StringComparison.OrdinalIgnoreCase))
+                return officer;
+
+            if (!RegistrationWorkflowConfig.IsSocietyOfficer(officer.Department)) return null;
             return officer;
         }
 

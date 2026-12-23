@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -8,17 +8,23 @@ namespace TradeLicence.Models
 {
     /// <summary>
     /// Firms - Request for Name / Business Place / Partners (Name Change of Firms).
-    /// Maps 1:1 to dbo.FirmNameChangeRequest — the table columns are fixed by
-    /// whatever is defined in the database (see Database/FirmNameChange_Tables.sql).
-    /// The uploaded Change Request Form (FORM II) is stored on disk under
-    /// wwwroot\uploads\firmnamechange\ and its path/name/type/size are saved here.
+    /// Maps 1:1 to dbo.FirmNameChangeRequest.
+    /// Plugs into the shared Officer Workflow Engine (IWorkflowApplication).
     /// </summary>
     [Table("FirmNameChangeRequest")]
-    public class FirmNameChangeRequest
+    public class FirmNameChangeRequest : IWorkflowApplication
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int RequestId { get; set; }
+
+        [NotMapped]
+        public int Id => RequestId;
+
+        [NotMapped]
+        public int ApplicationId => RequestId;
+
+        public int? UserId { get; set; }
 
         [Display(Name = "Name Change")]
         public bool IsNameChange { get; set; }
@@ -70,9 +76,25 @@ namespace TradeLicence.Models
         [Display(Name = "Remarks")]
         public string Remarks { get; set; } = string.Empty;
 
-        /// <summary>Workflow status — "Submitted" when the citizen saves the request.</summary>
+        /// <summary>Remarks written by the reviewing administrator (approval/rejection).</summary>
+        [StringLength(500)]
+        public string? AdminRemarks { get; set; }
+
+        /// <summary>
+        /// Workflow status - "Submitted" when the citizen saves the request.
+        /// Mapped to the existing dbo.FirmNameChangeRequest.RequestStatus column
+        /// so the shared WorkflowEngineService can query and update it directly.
+        /// </summary>
         [StringLength(20)]
-        public string RequestStatus { get; set; } = "Submitted";
+        public string Status { get; set; } = "Submitted";
+
+        /// <summary>Legacy property name kept for existing forms/views.</summary>
+        [NotMapped]
+        public string RequestStatus
+        {
+            get => Status;
+            set => Status = value;
+        }
 
         [StringLength(100)]
         public string? CreatedBy { get; set; }
@@ -85,6 +107,20 @@ namespace TradeLicence.Models
         public DateTime? ModifiedOn { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        // ---- Shared Officer Workflow (IWorkflowApplication) ----
+        [StringLength(50)]
+        public string CurrentStage { get; set; } = "Initial Scrutiny";
+
+        public int? AssignedOfficerId { get; set; }
+
+        [StringLength(20)]
+        public string PaymentStatus { get; set; } = "NotRequested";
+
+        [StringLength(1000)]
+        public string? OfficerRemarks { get; set; }
+
+        public DateTime? ModifiedDate { get; set; }
 
         // ---------- form-only members (not columns in the table) ----------
 

@@ -77,6 +77,11 @@ namespace TradeLicence.Controllers
             model.SignatureProofPath = await SaveFile(model.SignatureProofFile);
             model.NocPath = await SaveFile(model.NocFile);
             model.CreatedOn = DateTime.Now;
+            model.Status = "Submitted";
+            model.CurrentStage = "Initial Scrutiny";
+            model.PaymentStatus = "NotRequested";
+            var rawLoginId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            model.UserId = long.TryParse(rawLoginId, out var loginId) ? (int?)loginId : null;
 
             _context.FirmNameAvailabilities.Add(model);
             await _context.SaveChangesAsync();

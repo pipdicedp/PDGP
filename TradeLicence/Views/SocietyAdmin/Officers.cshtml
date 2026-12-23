@@ -1,0 +1,113 @@
+@model IEnumerable<Officer>
+@{
+    ViewData["Title"] = "Society Officers";
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+
+    var officers = Model?.ToList() ?? new List<Officer>();
+    var department = (ViewBag.SocietyDepartment as string) ?? "Society Registration";
+
+    Func<string?, string> stageName = d =>
+    {
+        if (string.IsNullOrWhiteSpace(d)) return "-";
+        return OfficerWorkflow.StagesForDesignation(d).FirstOrDefault() ?? d;
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">👥</span>
+                <div>
+                    <h3>Society Workflow Officers</h3>
+                    <p>Accounts in the <strong>@department</strong> department. One officer per stage handles that stage's queue.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tl-actions" style="text-align:left; border-top:none; padding-top:0; margin-bottom:16px;">
+            <a class="btn btn-primary" asp-action="CreateUser">+ Create Society Officer</a>
+            <a class="btn btn-secondary" asp-controller="Officer" asp-action="Index">&larr; Dashboard</a>
+        </div>
+
+        <div class="status-controls-card">
+            @if (officers.Count == 0)
+            {
+                <p class="tl-note">No society officers yet. Use <strong>Create Society Officer</strong> to add one account per stage.</p>
+            }
+            else
+            {
+                <div class="status-table-scroll">
+                    <table class="status-apps-table">
+                        <thead>
+                            <tr>
+                                <th>Sl No.</th>
+                                <th>Username</th>
+                                <th>Full Name</th>
+                                <th>Stage</th>
+                                <th>Designation</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int sl = 1; }
+                            @foreach (var o in officers)
+                            {
+                                var stage = stageName(o.Designation);
+                                <tr>
+                                    <td>@sl</td>
+                                    <td>@o.Username</td>
+                                    <td>@(string.IsNullOrWhiteSpace(o.FullName) ? "—" : o.FullName)</td>
+                                    <td>@stage</td>
+                                    <td>@(string.IsNullOrWhiteSpace(o.Designation) ? "—" : o.Designation)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(o.Email) ? "—" : o.Email)</td>
+                                    <td>
+                                        <span class="myapps-status-badge @(o.IsLocked ? "myapps-status-rejected" : "myapps-status-approved")">
+                                            @(o.IsLocked ? "Inactive" : "Active")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="post" asp-action="ToggleOfficerStatus" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="officerId" value="@o.OfficerId" />
+                                            <button type="submit"
+                                                    class="myapps-btn @(o.IsLocked ? "myapps-btn-view" : "myapps-btn-delete")"
+                                                    onclick="return confirm('@(o.IsLocked ? "Activate" : "Deactivate") account @o.Username?');">
+                                                @(o.IsLocked ? "Activate" : "Deactivate")
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                sl++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/officer_js/officer.js" asp-append-version="true"></script>
+
+    @if (TempData["OfficerActionMessage"] != null)
+    {
+        <script>
+            showOfficerActionAlert(
+                @Html.Raw(Json.Serialize(TempData["OfficerActionType"] as string ?? "")),
+                @Html.Raw(Json.Serialize(TempData["OfficerActionMessage"]))
+            );
+        </script>
+    }
+}

@@ -83,6 +83,10 @@
                 var paymentStatus = payment?.PaymentStatus ?? "NotRequested";
                 // CAF department workflows have no applicant-payment step: the controller sets ViewBag.HidePayment.
                 var hidePayment = ViewBag.HidePayment == true;
+                // Set by a controller when an application is already decided
+                // (Approved/Rejected/ReturnedToApplicant): history and stage
+                // documents stay visible, but no further action buttons show.
+                var hideFinalActions = ViewBag.HideFinalActions == true;
                 var forwardBlocked = isInspectionStage && !hidePayment && paymentStatus != "Paid";
                 var paymentPendingBlock = paymentStatus == "Pending";
             }
@@ -237,7 +241,7 @@
                     }
                 </fieldset>
             }
-            else
+            else if (!hideFinalActions)
             {
                 var stageDocuments = (List<TradeLicence.Models.WorkflowSupportingDocument>)ViewBag.StageDocuments;
                 var stageDocOfficerNames = (Dictionary<int, string>)ViewBag.StageDocumentOfficerNames;

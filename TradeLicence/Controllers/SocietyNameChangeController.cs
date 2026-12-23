@@ -70,9 +70,13 @@ namespace TradeLicence.Controllers
             model.FormFileSizeKB = saved.SizeKB;
             model.Remarks ??= string.Empty;
             model.RequestStatus = "Submitted";
+            model.CurrentStage = "Initial Scrutiny";
+            model.PaymentStatus = "NotRequested";
             model.CreatedBy = User.Identity?.Name;
             model.CreatedOn = DateTime.Now;
             model.IsActive = true;
+            var rawLoginId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            model.UserId = int.TryParse(rawLoginId, out var loginId) ? loginId : null;
 
             _context.SocietyNameChangeRequests.Add(model);
             await _context.SaveChangesAsync();

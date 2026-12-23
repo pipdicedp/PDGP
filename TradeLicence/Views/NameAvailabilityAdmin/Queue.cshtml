@@ -4,7 +4,7 @@
 
     var entityType = (ViewData["EntityType"] as string) ?? "Society";
     var entityPlural = (ViewData["EntityPlural"] as string) ?? (entityType == "Firm" ? "Firms" : "Societies");
-    var statusFilter = (ViewData["StatusFilter"] as string) ?? "Pending";
+    var statusFilter = (ViewData["StatusFilter"] as string) ?? "Submitted";
     ViewData["Title"] = $"Name Availability of {entityPlural}";
 
     var rows = Model?.ToList() ?? new List<TradeLicence.Models.NameAvailabilityBase>();
@@ -38,7 +38,7 @@
     .naa-names { margin: 0; padding-left: 16px; }
     .naa-names li { margin: 0 0 1px; }
     .naa-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 10px; font-weight: 700; border: 1px solid; }
-    .naa-badge.pending { background: #fff5e5; color: #a35f00; border-color: #f0cf94; }
+    .naa-badge.pending, .naa-badge.submitted, .naa-badge.returnedtoapplicant { background: #fff5e5; color: #a35f00; border-color: #f0cf94; }
     .naa-badge.approved { background: #e8f5e9; color: #2e7d32; border-color: #b7dfb9; }
     .naa-badge.rejected { background: #fdecea; color: #c62828; border-color: #f3b9b4; }
     .naa-link { color: #337ab7; font-weight: 700; text-decoration: none; white-space: nowrap; }
@@ -53,7 +53,7 @@
     <div class="naa-head">
         <div>
             <h2>Name Availability of @entityPlural</h2>
-            <div class="sub">Review the applicant's proposed names and approve one.</div>
+            <div class="sub">Open any request to review it in the shared 4-stage Officer Workflow panel and approve one proposed name.</div>
         </div>
         <div>
             <a asp-action="Index" class="naa-tab">&larr; Admin Home</a>
@@ -70,7 +70,7 @@
     }
 
     <div class="naa-tabs">
-        <a asp-action="@queueAction" asp-route-status="Pending" class="@tabClass("Pending")">Pending (@pending)</a>
+        <a asp-action="@queueAction" asp-route-status="Submitted" class="@tabClass("Submitted")">Pending (@pending)</a>
         <a asp-action="@queueAction" asp-route-status="Approved" class="@tabClass("Approved")">Approved (@approved)</a>
         <a asp-action="@queueAction" asp-route-status="Rejected" class="@tabClass("Rejected")">Rejected (@rejected)</a>
         <a asp-action="@queueAction" asp-route-status="All" class="@tabClass("All")">All (@total)</a>
@@ -103,7 +103,7 @@
                         @{ var i = 1; }
                         @foreach (var row in rows)
                         {
-                            var badge = (row.Status ?? "Pending").ToLower();
+                            var badge = (row.Status ?? "Submitted").ToLower();
                             <tr>
                                 <td>@i</td>
                                 <td>@row.Id</td>
@@ -119,11 +119,13 @@
                                     </ol>
                                 </td>
                                 <td style="white-space:nowrap;">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</td>
-                                <td><span class="naa-badge @badge">@(row.Status ?? "Pending")</span></td>
+                                <td><span class="naa-badge @badge">@(row.Status ?? "Submitted")</span></td>
                                 <td>@(string.IsNullOrWhiteSpace(row.ApprovedName) ? "-" : row.ApprovedName)</td>
                                 <td>
-                                    <a class="naa-link" asp-action="Review" asp-route-type="@entityType" asp-route-id="@row.Id">
-                                        @(string.Equals(row.Status, "Pending", StringComparison.OrdinalIgnoreCase) ? "Review" : "View")
+                                    <a class="naa-link"
+                                       asp-controller="@(entityType == "Firm" ? "NameAvailabilityFirmOfficer" : "NameAvailabilitySocietyOfficer")"
+                                       asp-action="ViewApplication" asp-route-id="@row.Id">
+                                        @(string.Equals(row.Status, "Submitted", StringComparison.OrdinalIgnoreCase) ? "Review" : "View")
                                     </a>
                                 </td>
                             </tr>

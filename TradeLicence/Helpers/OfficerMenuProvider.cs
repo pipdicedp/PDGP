@@ -19,7 +19,7 @@ namespace TradeLicence.Helpers
     /// </summary>
     public static class OfficerMenuProvider
     {
-        public static List<OfficerMenuItem> GetMenuForDesignation(string? designation)
+        public static List<OfficerMenuItem> GetMenuForDesignation(string? designation, string? department = null)
         {
             // Every officer, regardless of designation, sees this.
             var menu = new List<OfficerMenuItem>
@@ -34,6 +34,7 @@ namespace TradeLicence.Helpers
                     // fire application directly (skipping the DEO -> Manager ->
                     // Inspection chain), so surface its queue here.
                     menu.Add(new() { Text = "Fire NOC Applications", Controller = "FireOfficer", Action = "AdminQueue" });
+                    menu.AddRange(NameServiceMenuItems());
                     // "All Applications" not added separately — the Dashboard
                     // (Officer/Index) already shows every application.
 
@@ -110,10 +111,33 @@ namespace TradeLicence.Helpers
 
                 case "Name Availability Admin":
                     // Name Availability administrator (Username: Society). One
-                    // login, two queues — Society and Firms each keep their own
-                    // table, so they are separate menu entries.
-                    menu.Add(new() { Text = "Name Availability of Society", Controller = "NameAvailabilityAdmin", Action = "Society" });
-                    menu.Add(new() { Text = "Name Availability of Firms", Controller = "NameAvailabilityAdmin", Action = "Firms" });
+                    // login, four shared-workflow registers; each row opens the
+                    // shared _OfficerWorkflowPanel on that service's own controller.
+                    menu.AddRange(NameServiceMenuItems());
+                    break;
+
+                case "Name Change Admin":
+                    // Dedicated Name Change administrator (optional - the Name
+                    // Availability Admin above can review these queues too).
+                    menu.AddRange(NameServiceMenuItems());
+                    break;
+
+                case "Society Admin":
+                    // Society Registration administrator. It does NOT get its own
+                    // dashboard: Home is Officer/Index, the same shared dashboard
+                    // every service uses, where this designation sees every
+                    // society application still in the workflow. These menu items
+                    // are only the management pages (per the new-service guide).
+                    menu.Add(new() { Text = "Society Applications Register", Controller = "SocietyAdmin", Action = "Applications" });
+                    menu.Add(new()
+                    {
+                        Text = "Society Officers",
+                        Children = new List<OfficerMenuItem>
+                        {
+                            new() { Text = "Create Society Officer", Controller = "SocietyAdmin", Action = "CreateUser" },
+                            new() { Text = "Manage Society Officers", Controller = "SocietyAdmin", Action = "Officers" }
+                        }
+                    });
                     break;
 
                 default:
@@ -121,7 +145,39 @@ namespace TradeLicence.Helpers
                     break;
             }
 
+            // The four Society Registration stage officers also handle the
+            // four name services (Name Availability + Name Change, Society
+            // and Firms) from the same login. Restricted to the Society
+            // Registration department so other departments' DEO / Manager /
+            // Inspection Officer / GM do not see these.
+            if (IsSocietyStageDesignation(designation) && IsSocietyDepartment(department))
+            {
+                menu.AddRange(NameServiceMenuItems());
+            }
+
             return menu;
         }
+
+        /// <summary>
+        /// The four name-service registers. Each register links into that
+        /// service's shared-workflow ViewApplication page (and its own dashboard
+        /// queue also appears on Officer/Index).
+        /// </summary>
+        private static List<OfficerMenuItem> NameServiceMenuItems() => new()
+        {
+            new() { Text = "Name Availability of Society", Controller = "NameAvailabilityAdmin", Action = "Society" },
+            new() { Text = "Name Availability of Firms", Controller = "NameAvailabilityAdmin", Action = "Firms" },
+            new() { Text = "Name Change of Society", Controller = "NameChangeAdmin", Action = "Society" },
+            new() { Text = "Name Change of Firms", Controller = "NameChangeAdmin", Action = "Firms" }
+        };
+
+        private static bool IsSocietyStageDesignation(string? designation) =>
+            string.Equals(designation, "DEO", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "Manager", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "Inspection Officer", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "GM", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsSocietyDepartment(string? department) =>
+            string.Equals(department, "Society Registration", StringComparison.OrdinalIgnoreCase);
     }
 }

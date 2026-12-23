@@ -1,0 +1,64 @@
+@model TradeLicence.Models.NameAvailabilityBase
+@using System.Linq
+@{
+    var serviceType = (ViewBag.ServiceType as string) ?? "";
+    var entityType = serviceType.Contains("Firm", StringComparison.OrdinalIgnoreCase) ? "Firm" : "Society";
+    var isOpen = string.Equals(Model.Status, "Submitted", StringComparison.OrdinalIgnoreCase);
+    var showChoice = isOpen && ViewBag.IsFinalStage == true;
+}
+<div class="tl-section tl-card-blue">
+    <legend><i class="fa-solid fa-file-signature"></i> Name Availability of @entityType - Application Details (Ref. No: @Model.Id)</legend>
+    <div class="tl-grid-2">
+        <div>
+            <div class="naa-kv"><span class="k">Applicant Name</span><span class="v">@Model.ApplicantName</span></div>
+            <div class="naa-kv"><span class="k">Address</span><span class="v">@Model.ApplicantAddress</span></div>
+            <div class="naa-kv"><span class="k">Mobile No</span><span class="v">@Model.MobileNo</span></div>
+            <div class="naa-kv"><span class="k">Email Id</span><span class="v">@Model.Email</span></div>
+            <div class="naa-kv"><span class="k">Purpose</span><span class="v">@(string.IsNullOrWhiteSpace(Model.Purpose) ? "-" : Model.Purpose)</span></div>
+            <div class="naa-kv"><span class="k">In Consonance with Objects</span><span class="v">@(Model.InConsonanceWithObjects == true ? "Yes" : "No")</span></div>
+            <div class="naa-kv"><span class="k">NOC Attached</span><span class="v">@(Model.NocAttached == true ? "Yes" : "No")</span></div>
+            <div class="naa-kv"><span class="k">Emblems Act Compliant</span><span class="v">@(Model.EmblemsActCompliant == true ? "Yes" : "No")</span></div>
+        </div>
+        <div>
+            <div class="naa-kv"><span class="k">Submitted On</span><span class="v">@Model.CreatedOn.ToString("dd-MM-yyyy HH:mm")</span></div>
+            <div class="naa-kv"><span class="k">Current Stage</span><span class="v">@ViewBag.CurrentStage</span></div>
+            <div class="naa-kv"><span class="k">Status</span><span class="v">@Model.Status</span></div>
+            <div class="naa-kv"><span class="k">Approved Name</span><span class="v">@(string.IsNullOrWhiteSpace(Model.ApprovedName) ? "-" : Model.ApprovedName)</span></div>
+            <div class="naa-kv"><span class="k">Admin Remarks</span><span class="v">@(string.IsNullOrWhiteSpace(Model.AdminRemarks) ? "-" : Model.AdminRemarks)</span></div>
+            <div class="naa-kv"><span class="k">Approved By / On</span><span class="v">@(string.IsNullOrWhiteSpace(Model.ApprovedBy) ? "-" : $"{Model.ApprovedBy} ({Model.ApprovedOn?.ToString("dd-MM-yyyy HH:mm") ?? "-"})")</span></div>
+            <div class="naa-kv"><span class="k">Uploaded Documents</span><span class="v naa-docs">
+                @if (!string.IsNullOrWhiteSpace(Model.IdentityProofPath)) { <a href="@Model.IdentityProofPath" target="_blank">Identity Proof</a> }
+                @if (!string.IsNullOrWhiteSpace(Model.SignatureProofPath)) { <a href="@Model.SignatureProofPath" target="_blank">Signature Proof</a> }
+                @if (!string.IsNullOrWhiteSpace(Model.NocPath)) { <a href="@Model.NocPath" target="_blank">NOC</a> }
+                @if (string.IsNullOrWhiteSpace(Model.IdentityProofPath) && string.IsNullOrWhiteSpace(Model.SignatureProofPath) && string.IsNullOrWhiteSpace(Model.NocPath)) { <text>None</text> }
+            </span></div>
+        </div>
+    </div>
+</div>
+
+<div class="tl-section tl-card-navy">
+    <legend><i class="fa-solid fa-list-check"></i> Proposed Names</legend>
+    @if (showChoice)
+    {
+        <p class="tl-note">Select exactly one proposed name to approve in the Final Approval panel below.</p>
+    }
+    @{
+        int index = 1;
+    }
+    @foreach (var name in Model.ProposedNames)
+    {
+        <div class="naa-choice">
+            @if (showChoice)
+            {
+                <input type="radio" name="proposedNameChoice" id="proposedName_@index" value="@name" />
+            }
+            <span class="idx">@index.</span>
+            <strong>@name</strong>
+            @if (string.Equals(Model.ApprovedName, name, StringComparison.OrdinalIgnoreCase))
+            {
+                <span class="naa-badge approved">Approved</span>
+            }
+        </div>
+        index++;
+    }
+</div>

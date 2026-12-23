@@ -1,0 +1,112 @@
+@model OfficerCreateViewModel
+@{
+    ViewData["Title"] = "Create Society Officer";
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+
+    var designations = (string[])(ViewBag.Designations ?? Array.Empty<string>());
+    var department = (ViewBag.SocietyDepartment as string) ?? "Society Registration";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">🧑‍💼</span>
+                <div>
+                    <h3>Create Society Officer</h3>
+                    <p>Pick a workflow stage — the new account is created in the <strong>@department</strong> department and can only work that stage.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-controls-card">
+            <form asp-action="CreateUser" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <fieldset class="tl-section">
+                    <legend>Account Details</legend>
+
+                    <div class="tl-grid-2">
+                        <div class="form-group">
+                            <label asp-for="Username">Username <span class="req">*</span></label>
+                            <input asp-for="Username" class="form-control uppercase-input" autocomplete="off" oninput="this.value = this.value.toUpperCase()" />
+                            <span asp-validation-for="Username" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Email">Email</label>
+                            <input asp-for="Email" type="email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Password">Password <span class="req">*</span></label>
+                            <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="ConfirmPassword">Confirm Password <span class="req">*</span></label>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="tl-section">
+                    <legend>Officer Details</legend>
+
+                    <div class="tl-grid-2">
+                        <div class="form-group">
+                            <label asp-for="FullName">Full Name</label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Department</label>
+                            <input class="form-control" value="@department" readonly />
+                            <input type="hidden" asp-for="Department" value="@department" />
+                            <span class="tl-note">Fixed — society officers always belong to the society department.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Designation">Workflow Stage <span class="req">*</span></label>
+                            <select asp-for="Designation" class="form-select">
+                                <option value="">-- Select workflow stage --</option>
+                                @foreach (var d in designations)
+                                {
+                                    var stage = OfficerWorkflow.StagesForDesignation(d).FirstOrDefault();
+                                    <option value="@d">@(stage != null ? $"{stage} ({d})" : d)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Designation" class="text-danger"></span>
+                            <span class="tl-note">
+                                Initial Scrutiny → DEO, Verification → Manager, Inspection → Inspection Officer, Approval → GM.
+                            </span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="tl-actions" style="text-align:left; border-top:none; padding-top:0;">
+                    <button type="submit" class="btn btn-primary">Create Officer</button>
+                    <a class="btn btn-secondary" asp-action="Officers">View Society Officers</a>
+                    <a class="btn btn-secondary" asp-controller="Officer" asp-action="Index">Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/officer_js/officer.js" asp-append-version="true"></script>
+}

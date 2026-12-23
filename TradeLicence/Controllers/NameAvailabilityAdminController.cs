@@ -5,27 +5,26 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TradeLicence.Data;
+using TradeLicence.Helpers;
 using TradeLicence.Models;
 
 namespace TradeLicence.Controllers
 {
     /// <summary>
-    /// Name Availability administrator module.
+    /// Register / review entry point for Name Availability of Societies and
+    /// Name Availability of Firms.
     ///
-    /// One officer account (Username: Society / Designation:
-    /// "Name Availability Admin") reviews BOTH services from a single login:
-    ///   - Name Availability of Society   -> dbo.SocietyNameAvailabilities
-    ///   - Name Availability of Firms     -> dbo.FirmNameAvailabilities
-    ///
-    /// Each applicant submits up to five proposed names. The administrator
-    /// opens a request, approves exactly ONE of those names (or rejects the
-    /// request) and the decision is written back to the same row, where the
-    /// applicant sees it on their "Submitted Requests" list.
+    /// Decisions are NO LONGER made here: both services now use the shared
+    /// Officer Workflow Engine (Initial Scrutiny -> Verification -> Inspection
+    /// -> Approval) through NameAvailabilitySocietyOfficerController and
+    /// NameAvailabilityFirmOfficerController. This controller only lists the
+    /// applications by status and links each row into that shared workflow, so
+    /// there is a single decision path with full workflow history.
     /// </summary>
     [Authorize(Roles = "Officer")]
     public class NameAvailabilityAdminController : Controller
     {
-        /// <summary>Designation claim of the account that may use this module.</summary>
+        /// <summary>Designation claim of the legacy name availability administrator.</summary>
         public const string AdminDesignation = "Name Availability Admin";
 
         private readonly ApplicationDbContext _context;
@@ -35,50 +34,69 @@ namespace TradeLicence.Controllers
             _context = context;
         }
 
-        private bool IsNameAvailabilityAdmin =>
-            string.Equals(User.FindFirst("Designation")?.Value, AdminDesignation, StringComparison.OrdinalIgnoreCase);
+        private async Task<bool> IsNameAvailabilityAdminAsync() =>
+            NameServicesWorkflowConfig.IsAuthorizedDesignation(User.FindFirst("Designation")?.Value)
+            && await IsAuthorizedDepartmentAsync();
+
+        private async Task<bool> IsAuthorizedDepartmentAsync()
+        {
+            var designation = User.FindFirst("Designation")?.Value;
+            if (NameServicesWorkflowConfig.IsAdminOverride(designation)) return true;
+            if (!NameServicesWorkflowConfig.IsSocietyStageDesignation(designation)) return false;
+
+            var raw = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(raw, out var officerId)) return false;
+
+            var department = await _context.Officers.AsNoTracking()
+                .Where(o => o.OfficerId == officerId)
+                .Select(o => o.Department)
+                .FirstOrDefaultAsync();
+
+            return NameServicesWorkflowConfig.IsSocietyDepartment(department);
+        }
 
         // ---------------- Dashboard ----------------
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            if (!IsNameAvailabilityAdmin) return Forbid();
+            if (!await IsNameAvailabilityAdminAsync()) return Forbid();
 
             ViewData["Title"] = "Name Availability - Admin";
 
             ViewBag.SocietyTotal = await _context.SocietyNameAvailabilities.CountAsync();
-            ViewBag.SocietyPending = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Pending");
+            ViewBag.SocietyPending = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Submitted");
             ViewBag.SocietyApproved = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Approved");
             ViewBag.SocietyRejected = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Rejected");
 
             ViewBag.FirmTotal = await _context.FirmNameAvailabilities.CountAsync();
-            ViewBag.FirmPending = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Pending");
+            ViewBag.FirmPending = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Submitted");
             ViewBag.FirmApproved = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Approved");
             ViewBag.FirmRejected = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Rejected");
 
             return View();
         }
 
-        // ---------------- Queues (one per service, same login) ----------------
+        // ---------------- Registers (one per service, same login) ----------------
 
         [HttpGet]
-        public async Task<IActionResult> Society(string status = "Pending")
+        public async Task<IActionResult> Society(string status = "Submitted")
         {
-            if (!IsNameAvailabilityAdmin) return Forbid();
+            if (!await IsNameAvailabilityAdminAsync()) return Forbid();
 
             ViewData["Title"] = "Name Availability of Societies";
             ViewData["EntityType"] = "Society";
+            ViewData["EntityPlural"] = "Societies";
             ViewData["StatusFilter"] = status;
 
             var query = _context.SocietyNameAvailabilities.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status, "All", StringComparison.OrdinalIgnoreCase))
-                query = query.Where(r => r.Status == status);
+                query = query.Where(r => r.Status == status || (status == "Submitted" && r.Status == "Pending"));
 
             var rows = await query.OrderByDescending(r => r.Id).ToListAsync();
 
             ViewBag.Total = await _context.SocietyNameAvailabilities.CountAsync();
-            ViewBag.Pending = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Pending");
+            ViewBag.Pending = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Submitted" || r.Status == "Pending");
             ViewBag.Approved = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Approved");
             ViewBag.Rejected = await _context.SocietyNameAvailabilities.CountAsync(r => r.Status == "Rejected");
 
@@ -86,120 +104,37 @@ namespace TradeLicence.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Firms(string status = "Pending")
+        public async Task<IActionResult> Firms(string status = "Submitted")
         {
-            if (!IsNameAvailabilityAdmin) return Forbid();
+            if (!await IsNameAvailabilityAdminAsync()) return Forbid();
 
             ViewData["Title"] = "Name Availability of Firms";
             ViewData["EntityType"] = "Firm";
+            ViewData["EntityPlural"] = "Firms";
             ViewData["StatusFilter"] = status;
 
             var query = _context.FirmNameAvailabilities.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status, "All", StringComparison.OrdinalIgnoreCase))
-                query = query.Where(r => r.Status == status);
+                query = query.Where(r => r.Status == status || (status == "Submitted" && r.Status == "Pending"));
 
             var rows = await query.OrderByDescending(r => r.Id).ToListAsync();
 
             ViewBag.Total = await _context.FirmNameAvailabilities.CountAsync();
-            ViewBag.Pending = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Pending");
+            ViewBag.Pending = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Submitted" || r.Status == "Pending");
             ViewBag.Approved = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Approved");
             ViewBag.Rejected = await _context.FirmNameAvailabilities.CountAsync(r => r.Status == "Rejected");
 
             return View("Queue", rows.Cast<NameAvailabilityBase>().ToList());
         }
 
-        // ---------------- Review / decision ----------------
-
+        /// <summary>
+        /// Legacy bookmark support: sends the old Review link into the shared
+        /// officer workflow's ViewApplication page instead of a separate flow.
+        /// </summary>
         [HttpGet]
-        public async Task<IActionResult> Review(string type, int id)
-        {
-            if (!IsNameAvailabilityAdmin) return Forbid();
-
-            var row = await FindRowAsync(type, id);
-            if (row == null) return NotFound();
-
-            PrepareReviewViewData(type);
-            return View(row);
-        }
-
-        /// <summary>Approve exactly one of the applicant's proposed names.</summary>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Approve(string type, int id, string? selectedName, string? remarks)
-        {
-            if (!IsNameAvailabilityAdmin) return Forbid();
-
-            var row = await FindRowAsync(type, id);
-            if (row == null) return NotFound();
-
-            var match = row.ProposedNames
-                .FirstOrDefault(n => string.Equals(n, (selectedName ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase));
-
-            if (match == null)
-            {
-                TempData["Error"] = "Please select one of the proposed names to approve.";
-                return RedirectToAction(nameof(Review), new { type, id });
-            }
-
-            row.Status = "Approved";
-            row.ApprovedName = match;
-            row.AdminRemarks = string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim();
-            row.ApprovedBy = User.Identity?.Name;
-            row.ApprovedOn = DateTime.Now;
-
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = $"Name \"{match}\" approved and sent to the applicant.";
-            return RedirectToAction(string.Equals(type, "Firm", StringComparison.OrdinalIgnoreCase) ? nameof(Firms) : nameof(Society));
-        }
-
-        /// <summary>Reject the request (remarks required so the applicant knows why).</summary>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Reject(string type, int id, string? remarks)
-        {
-            if (!IsNameAvailabilityAdmin) return Forbid();
-
-            var row = await FindRowAsync(type, id);
-            if (row == null) return NotFound();
-
-            if (string.IsNullOrWhiteSpace(remarks))
-            {
-                TempData["Error"] = "Please enter remarks before rejecting the request.";
-                return RedirectToAction(nameof(Review), new { type, id });
-            }
-
-            row.Status = "Rejected";
-            row.ApprovedName = null;
-            row.AdminRemarks = remarks.Trim();
-            row.ApprovedBy = User.Identity?.Name;
-            row.ApprovedOn = DateTime.Now;
-
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Request rejected and the remarks were sent to the applicant.";
-            return RedirectToAction(string.Equals(type, "Firm", StringComparison.OrdinalIgnoreCase) ? nameof(Firms) : nameof(Society));
-        }
-
-        // ---------------- helpers ----------------
-
-        private async Task<NameAvailabilityBase?> FindRowAsync(string? type, int id)
-        {
-            if (string.Equals(type, "Firm", StringComparison.OrdinalIgnoreCase))
-                return await _context.FirmNameAvailabilities.FirstOrDefaultAsync(r => r.Id == id);
-
-            if (string.Equals(type, "Society", StringComparison.OrdinalIgnoreCase))
-                return await _context.SocietyNameAvailabilities.FirstOrDefaultAsync(r => r.Id == id);
-
-            return null;
-        }
-
-        private void PrepareReviewViewData(string? type)
-        {
-            var isFirm = string.Equals(type, "Firm", StringComparison.OrdinalIgnoreCase);
-            ViewData["EntityType"] = isFirm ? "Firm" : "Society";
-            ViewData["EntityPlural"] = isFirm ? "Firms" : "Societies";
-            ViewData["Title"] = isFirm ? "Name Availability of Firms" : "Name Availability of Societies";
-        }
+        public IActionResult Review(string type, int id) =>
+            string.Equals(type, "Firm", StringComparison.OrdinalIgnoreCase)
+                ? RedirectToAction("ViewApplication", "NameAvailabilityFirmOfficer", new { id })
+                : RedirectToAction("ViewApplication", "NameAvailabilitySocietyOfficer", new { id });
     }
 }

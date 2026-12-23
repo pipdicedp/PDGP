@@ -1,0 +1,117 @@
+@model IEnumerable<SocietyApplication>
+@{
+    ViewData["Title"] = "Society Applications";
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+
+    var statusFilter = (ViewData["StatusFilter"] as string) ?? "Submitted";
+    var rows = Model?.ToList() ?? new List<SocietyApplication>();
+
+    int total = ViewBag.Total ?? 0;
+    int inProgress = ViewBag.InProgress ?? 0;
+    int approved = ViewBag.Approved ?? 0;
+    int rejected = ViewBag.Rejected ?? 0;
+
+    Func<string, string> tabClass = s =>
+        string.Equals(statusFilter, s, StringComparison.OrdinalIgnoreCase) ? "btn btn-primary" : "btn btn-secondary";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">📋</span>
+                <div>
+                    <h3>Society Applications</h3>
+                    <p>Every Registration / Renewal of Society application and the stage it is currently at.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tl-actions" style="text-align:left; border-top:none; padding-top:0; margin-bottom:14px;">
+            <a class="@tabClass("Submitted")" asp-action="Applications" asp-route-status="Submitted">In Progress (@inProgress)</a>
+            <a class="@tabClass("Approved")" asp-action="Applications" asp-route-status="Approved">Approved (@approved)</a>
+            <a class="@tabClass("Rejected")" asp-action="Applications" asp-route-status="Rejected">Rejected (@rejected)</a>
+            <a class="@tabClass("All")" asp-action="Applications" asp-route-status="All">All (@total)</a>
+            <a class="btn btn-secondary" asp-controller="Officer" asp-action="Index">&larr; Dashboard</a>
+        </div>
+
+        <div class="status-controls-card">
+            @if (rows.Count == 0)
+            {
+                <p class="tl-note">
+                    No applications
+                    @(string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase) ? "found." : $"with status \"{statusFilter}\".")
+                </p>
+            }
+            else
+            {
+                <div class="status-table-scroll">
+                    <table class="status-apps-table">
+                        <thead>
+                            <tr>
+                                <th>Sl No.</th>
+                                <th>Application No.</th>
+                                <th>Type</th>
+                                <th>Society Name</th>
+                                <th>Applicant</th>
+                                <th>Contact</th>
+                                <th>Current Stage</th>
+                                <th>Status</th>
+                                <th>Submitted On</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int sl = 1; }
+                            @foreach (var row in rows)
+                            {
+                                var status = string.IsNullOrWhiteSpace(row.Status) ? "Draft" : row.Status;
+                                var statusClass = status switch
+                                {
+                                    "Draft" => "myapps-status-draft",
+                                    "Submitted" => "myapps-status-submitted",
+                                    "UnderReview" => "myapps-status-review",
+                                    "Approved" => "myapps-status-approved",
+                                    "Rejected" => "myapps-status-rejected",
+                                    _ => "myapps-status-draft"
+                                };
+
+                                var submittedOn = row.SubmittedDate ?? row.CreatedDate;
+
+                                <tr>
+                                    <td>@sl</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.ApplicationNumber) ? row.Id.ToString() : row.ApplicationNumber)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.ApplicationType) ? "Registration" : row.ApplicationType)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.SocietyName) ? (row.ProposedSocietyName ?? "—") : row.SocietyName)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.ApplicantName) ? "—" : row.ApplicantName)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.MobileNumber) ? "—" : row.MobileNumber)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.CurrentStage) ? "—" : row.CurrentStage)</td>
+                                    <td><span class="myapps-status-badge @statusClass">@status</span></td>
+                                    <td style="white-space:nowrap;">@(submittedOn?.ToString("dd-MM-yyyy HH:mm") ?? "—")</td>
+                                    <td>
+                                        <a class="myapps-btn myapps-btn-view"
+                                           href="@Url.Action("ViewApplication", "SocietyRegistrationOfficer", new { id = row.Id })">View</a>
+                                    </td>
+                                </tr>
+                                sl++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/tl_js/tl_status.js" asp-append-version="true"></script>
+    <script src="~/js/officer_js/officer.js" asp-append-version="true"></script>
+}
