@@ -19,7 +19,7 @@ namespace InvestPuducherry.Helpers
     /// </summary>
     public static class OfficerMenuProvider
     {
-        public static List<OfficerMenuItem> GetMenuForDesignation(string? designation)
+        public static List<OfficerMenuItem> GetMenuForDesignation(string? designation, string? department = null)
         {
             // Every officer, regardless of designation, sees this.
             var menu = new List<OfficerMenuItem>
@@ -109,7 +109,40 @@ namespace InvestPuducherry.Helpers
                     break;
             }
 
+            // Only the four Society Registration stage officers
+            // (SOCDEO / SOCMANAGER / SOCINSPECTION / SOCGM) handle the four
+            // name services (Name Availability + Name Change, Society and
+            // Firms) from the shared officer menu. Restricted to the Society
+            // Registration department so other departments' stage officers do
+            // not see these.
+            if (IsSocietyStageDesignation(designation) && IsSocietyDepartment(department))
+            {
+                menu.AddRange(NameServiceMenuItems());
+            }
+
             return menu;
         }
+
+        /// <summary>
+        /// The four name-service registers. Each register links into that
+        /// service's shared-workflow ViewApplication page (and its own dashboard
+        /// queue also appears on Officer/Index).
+        /// </summary>
+        private static List<OfficerMenuItem> NameServiceMenuItems() => new()
+        {
+            new() { Text = "Name Availability of Society", Controller = "NameAvailabilityAdmin", Action = "Society" },
+            new() { Text = "Name Availability of Firms", Controller = "NameAvailabilityAdmin", Action = "Firms" },
+            new() { Text = "Name Change of Society", Controller = "NameChangeAdmin", Action = "Society" },
+            new() { Text = "Name Change of Firms", Controller = "NameChangeAdmin", Action = "Firms" }
+        };
+
+        private static bool IsSocietyStageDesignation(string? designation) =>
+            string.Equals(designation, "DEO", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "Manager", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "Inspection Officer", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(designation, "GM", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsSocietyDepartment(string? department) =>
+            string.Equals(department, "Society Registration", StringComparison.OrdinalIgnoreCase);
     }
 }

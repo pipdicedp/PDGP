@@ -1,0 +1,105 @@
+@{
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+    ViewData["Title"] = "Name Change - Admin";
+
+    int sTotal = ViewBag.SocietyTotal ?? 0;
+    int sPending = ViewBag.SocietyPending ?? 0;
+    int sReturned = ViewBag.SocietyReturned ?? 0;
+    int sApproved = ViewBag.SocietyApproved ?? 0;
+    int sRejected = ViewBag.SocietyRejected ?? 0;
+
+    int fTotal = ViewBag.FirmTotal ?? 0;
+    int fPending = ViewBag.FirmPending ?? 0;
+    int fReturned = ViewBag.FirmReturned ?? 0;
+    int fApproved = ViewBag.FirmApproved ?? 0;
+    int fRejected = ViewBag.FirmRejected ?? 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+    <style>
+        .hub-grid { display: flex; flex-wrap: wrap; gap: 24px; }
+        .hub-card { flex: 1 1 420px; max-width: 100%; border: 1px solid #E5E5E5; border-radius: 12px; background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.05); overflow: hidden; }
+        .hub-card-head { background: #1a3a52; color: #fff; padding: 14px 20px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .hub-card-head i { color: #D4A017; }
+        .hub-card-body { padding: 20px; }
+        .hub-card .status-stats { gap: 10px; margin-bottom: 20px; }
+        .hub-card .stat-card { flex: 1 1 100px; max-width: none; min-height: 78px; padding: 12px 14px; border-radius: 10px; }
+        .hub-card .stat-label { font-size: 11px; }
+        .hub-card .stat-value { font-size: 25px; margin-top: 4px; }
+        .hub-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .hub-btn-outline { display: inline-block; background: #fff; color: #1a3a52; border: 1px solid #1a3a52; padding: 8px 16px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+        .hub-btn-outline:hover { background: #1a3a52; color: #fff; text-decoration: none; }
+    </style>
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">🗃️</span>
+                <div>
+                    <h3>Name Change — Administrator</h3>
+                    <p>Select a service to open its register. Each request is reviewed through the shared 4-stage Officer Workflow panel.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="hub-grid">
+
+            <div class="hub-card">
+                <div class="hub-card-head">
+                    <i class="fa-solid fa-building-columns"></i>
+                    Name Change of Society
+                </div>
+                <div class="hub-card-body">
+                    <div class="status-stats">
+                        <div class="stat-card stat-card-submitted"><div class="stat-label">Pending</div><div class="stat-value">@sPending</div></div>
+                        <div class="stat-card stat-card-progress"><div class="stat-label">Returned</div><div class="stat-value">@sReturned</div></div>
+                        <div class="stat-card stat-card-approved"><div class="stat-label">Approved</div><div class="stat-value">@sApproved</div></div>
+                        <div class="stat-card stat-card-rejected"><div class="stat-label">Rejected</div><div class="stat-value">@sRejected</div></div>
+                        <div class="stat-card stat-card-draft"><div class="stat-label">Total</div><div class="stat-value">@sTotal</div></div>
+                    </div>
+                    <div class="hub-actions">
+                        <a asp-action="Society" asp-route-status="Submitted" class="myapps-btn">Review Pending (@sPending)</a>
+                        <a asp-action="Society" asp-route-status="All" class="hub-btn-outline">All Society Requests</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hub-card">
+                <div class="hub-card-head">
+                    <i class="fa-solid fa-briefcase"></i>
+                    Name Change of Firms
+                </div>
+                <div class="hub-card-body">
+                    <div class="status-stats">
+                        <div class="stat-card stat-card-submitted"><div class="stat-label">Pending</div><div class="stat-value">@fPending</div></div>
+                        <div class="stat-card stat-card-progress"><div class="stat-label">Returned</div><div class="stat-value">@fReturned</div></div>
+                        <div class="stat-card stat-card-approved"><div class="stat-label">Approved</div><div class="stat-value">@fApproved</div></div>
+                        <div class="stat-card stat-card-rejected"><div class="stat-label">Rejected</div><div class="stat-value">@fRejected</div></div>
+                        <div class="stat-card stat-card-draft"><div class="stat-label">Total</div><div class="stat-value">@fTotal</div></div>
+                    </div>
+                    <div class="hub-actions">
+                        <a asp-action="Firms" asp-route-status="Submitted" class="myapps-btn">Review Pending (@fPending)</a>
+                        <a asp-action="Firms" asp-route-status="All" class="hub-btn-outline">All Firm Requests</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="tl-note mt-4 p-3 rounded" style="background:#FFF8E6; border-left:4px solid #D4A017; color:#1a3a52;">
+            All four name services are worked by the Society Registration stage officers
+            (<strong>SOCDEO</strong>, <strong>SOCMANAGER</strong>, <strong>SOCINSPECTION</strong>, <strong>SOCGM</strong>).
+            Each login sees its own stage's queue through the shared officer workflow panel.
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:center;">
+            <a asp-controller="Officer" asp-action="Index" class="btn btn-secondary">Back to Officer Dashboard</a>
+        </div>
+
+    </div>
+</div>

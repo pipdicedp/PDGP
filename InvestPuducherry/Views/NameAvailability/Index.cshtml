@@ -1,118 +1,122 @@
 ﻿@model IEnumerable<InvestPuducherry.Models.NameAvailabilityBase>
 @{
-    var entityType = (ViewData["EntityType"] as string) ?? "Society";
-    var entityPlural = entityType == "Firm" ? "Firms" : "Societies";
-    ViewData["Title"] = $"Name Availability of {entityPlural}";
+    ViewData["Title"] = ViewData["Title"] as string ?? "Name Availability";
     Layout = "~/Views/Shared/_UserLayout.cshtml";
+
+    var entityType = ViewData["EntityType"] as string ?? "Society";
+    var entityPlural = entityType == "Firm" ? "Firms" : "Societies";
+    var controller = entityType == "Firm" ? "NameAvailabilityFirm" : "NameAvailability";
     var rows = Model?.ToList() ?? new List<InvestPuducherry.Models.NameAvailabilityBase>();
-    var newAction = entityType == "Firm" ? "NameAvailabilityFirm" : "NameAvailability";
 }
 
-<style>
-    .na-list-card { max-width: 1250px; margin: 20px auto; border: 1px solid #337ab7; border-radius: 4px; background: #fff; }
-    .na-list-header { background: #337ab7; color: #fff; text-align: center; font-weight: 700; padding: 14px; font-size: 14px; }
-    .na-list-body { padding: 20px 22px 28px; font-size: 11px; }
-    .na-list-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .na-list-toolbar .count { font-weight: 700; color: #555; font-size: 12px; }
-    .na-btn { display: inline-block; background: #337ab7; color: #fff; border: none; padding: 8px 18px; border-radius: 3px; font-size: 12px; text-decoration: none; cursor: pointer; }
-    .na-btn:hover { background: #286090; color: #fff; text-decoration: none; }
-    .na-btn.secondary { background: #777; }
-    .na-btn.secondary:hover { background: #5f5f5f; }
-    .na-table-wrap { overflow-x: auto; border: 1px solid #ddd; border-radius: 3px; }
-    .na-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 1050px; }
-    .na-table th { background: #eef4fa; color: #1f4e79; text-align: left; padding: 9px 8px; border-bottom: 2px solid #337ab7; white-space: nowrap; font-size: 11px; }
-    .na-table td { padding: 8px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
-    .na-table tbody tr:nth-child(even) { background: #fafcfe; }
-    .na-table tbody tr:hover { background: #eef7ff; }
-    .na-table .names span { display: block; }
-    .na-table .yes { color: #2e7d32; font-weight: 700; }
-    .na-table .no { color: #c62828; font-weight: 700; }
-    .na-table a.doc { display: inline-block; margin: 0 6px 2px 0; color: #337ab7; text-decoration: underline; white-space: nowrap; }
-    .na-empty { text-align: center; padding: 40px 10px; color: #777; font-size: 12px; }
-</style>
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+}
 
-<div class="na-list-card">
-    <div class="na-list-header">Name Availability of @entityPlural ΓÇö Submitted Requests</div>
+<div class="dashboard-body">
 
-    <div class="na-list-body">
-        <div class="na-list-toolbar">
-            <span class="count">Total requests: @rows.Count</span>
+    @if (TempData["Success"] != null)
+    {
+        <p class="tl-note" style="color:#1D6E3E; font-weight:600;">@TempData["Success"]</p>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <p class="tl-note" style="color:#B3261E; font-weight:600;">@TempData["Error"]</p>
+    }
+
+    <div class="dashboard-banner">
+        <div class="dashboard-banner-text">
+            <span class="dashboard-banner-icon">📄</span>
             <div>
-                <a asp-controller="@newAction" asp-action="Create" class="na-btn">New Application</a>
-                <a asp-controller="Dashboard" asp-action="Index" class="na-btn secondary">Back to Dashboard</a>
+                <h3>Your Applications — Name Availability of @entityPlural</h3>
+                <p>Track the status of your submitted requests, view details, or correct and resubmit returned applications.</p>
             </div>
         </div>
+    </div>
 
-        @if (rows.Count == 0)
-        {
-            <div class="na-empty">No @(entityType.ToLower()) name availability requests found yet.</div>
-        }
-        else
-        {
-            <div class="na-table-wrap">
-                <table class="na-table">
-                    <thead>
-                        <tr>
-                            <th>S.No</th>
-                            <th>Ref. No</th>
-                            <th>Proposed Name(s)</th>
-                            <th>Purpose</th>
-                            <th>Applicant Name</th>
-                            <th>Mobile No</th>
-                            <th>Email Id</th>
-                            <th>In Consonance with Objects</th>
-                            <th>NOC Attached</th>
-                            <th>Emblems Act Compliant</th>
-                            <th>Documents</th>
-                            <th>Submitted On</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{ var i = 1; }
-                        @foreach (var row in rows)
+    @if (rows.Any())
+    {
+        <div class="myapps-list">
+            @foreach (var row in rows)
+            {
+                var st = string.IsNullOrWhiteSpace(row.Status) || row.Status == "Pending" ? "Submitted" : row.Status;
+                var statusClass = st switch
+                {
+                    "Draft" => "myapps-status-draft",
+                    "Submitted" => string.IsNullOrEmpty(row.CurrentStage) || row.CurrentStage == "Initial Scrutiny" ? "myapps-status-submitted" : "myapps-status-review",
+                    "ReturnedToApplicant" => "myapps-status-rejected",
+                    "Approved" => "myapps-status-approved",
+                    "Rejected" => "myapps-status-rejected",
+                    _ => "myapps-status-submitted"
+                };
+                var statusText = st switch
+                {
+                    "Submitted" => string.IsNullOrEmpty(row.CurrentStage) || row.CurrentStage == "Initial Scrutiny" ? "Submitted" : $"In Progress — {row.CurrentStage}",
+                    "ReturnedToApplicant" => "Returned for Correction",
+                    _ => st
+                };
+                var rowAccentClass = st switch
+                {
+                    "Draft" => "myapps-row-draft",
+                    "Submitted" => string.IsNullOrEmpty(row.CurrentStage) || row.CurrentStage == "Initial Scrutiny" ? "myapps-row-submitted" : "myapps-row-review",
+                    "ReturnedToApplicant" => "myapps-row-rejected",
+                    "Approved" => "myapps-row-approved",
+                    "Rejected" => "myapps-row-rejected",
+                    _ => "myapps-row-submitted"
+                };
+
+                <div class="myapps-row @rowAccentClass">
+                    <div class="myapps-info">
+                        <span class="myapps-name">@(string.IsNullOrWhiteSpace(row.ApplicantName) ? "Untitled application" : row.ApplicantName)</span>
+                        <span class="myapps-meta">
+                            Ref. No: @row.Id
+                            &bull; Submitted @row.CreatedOn.ToString("dd-MM-yyyy")
+                            &bull; Current stage: @row.CurrentStage
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(row.ProposedName1))
                         {
-                            <tr>
-                                <td>@i</td>
-                                <td>@row.Id</td>
-                                <td class="names">
-                                    @if (!string.IsNullOrWhiteSpace(row.ProposedName1)) { <span>1. @row.ProposedName1</span> }
-                                    @if (!string.IsNullOrWhiteSpace(row.ProposedName2)) { <span>2. @row.ProposedName2</span> }
-                                    @if (!string.IsNullOrWhiteSpace(row.ProposedName3)) { <span>3. @row.ProposedName3</span> }
-                                    @if (!string.IsNullOrWhiteSpace(row.ProposedName4)) { <span>4. @row.ProposedName4</span> }
-                                    @if (!string.IsNullOrWhiteSpace(row.ProposedName5)) { <span>5. @row.ProposedName5</span> }
-                                </td>
-                                <td>@(string.IsNullOrWhiteSpace(row.Purpose) ? "-" : row.Purpose)</td>
-                                <td>@row.ApplicantName</td>
-                                <td>@row.MobileNo</td>
-                                <td>@row.Email</td>
-                                <td>@(row.InConsonanceWithObjects == true ? "Yes" : "No")</td>
-                                <td>@(row.NocAttached == true ? "Yes" : "No")</td>
-                                <td>@(row.EmblemsActCompliant == true ? "Yes" : "No")</td>
-                                <td>
-                                    @if (!string.IsNullOrWhiteSpace(row.IdentityProofPath))
-                                    {
-                                        <a class="doc" href="@row.IdentityProofPath" target="_blank">Identity Proof</a>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(row.SignatureProofPath))
-                                    {
-                                        <a class="doc" href="@row.SignatureProofPath" target="_blank">Signature Proof</a>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(row.NocPath))
-                                    {
-                                        <a class="doc" href="@row.NocPath" target="_blank">NOC</a>
-                                    }
-                                    @if (string.IsNullOrWhiteSpace(row.IdentityProofPath) && string.IsNullOrWhiteSpace(row.SignatureProofPath) && string.IsNullOrWhiteSpace(row.NocPath))
-                                    {
-                                        <span>-</span>
-                                    }
-                                </td>
-                                <td style="white-space:nowrap;">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</td>
-                            </tr>
-                            i++;
+                            <span class="myapps-meta">Proposed Name 1: @row.ProposedName1</span>
                         }
-                    </tbody>
-                </table>
+                        @if (!string.IsNullOrWhiteSpace(row.ApprovedName))
+                        {
+                            <span class="myapps-meta" style="color:#1D6E3E; font-weight:600;">Approved Name: @row.ApprovedName</span>
+                        }
+                        @if (st == "ReturnedToApplicant" && !string.IsNullOrWhiteSpace(row.OfficerRemarks))
+                        {
+                            <span class="myapps-remarks">Officer's note: "@row.OfficerRemarks"</span>
+                        }
+                    </div>
+                    <span class="myapps-status-badge @statusClass">@statusText</span>
+                    @if (st == "ReturnedToApplicant")
+                    {
+                        <a class="myapps-btn" asp-controller="@controller" asp-action="Edit" asp-route-id="@row.Id">Correct &amp; Resubmit</a>
+                    }
+                    <a class="myapps-btn myapps-btn-view" asp-controller="@controller" asp-action="Details" asp-route-id="@row.Id">View</a>
+                </div>
+            }
+        </div>
+
+        <div class="myapps-new-wrap">
+            <a class="myapps-new-btn" asp-controller="@controller" asp-action="Create">
+                <i class="fa-solid fa-plus"></i> New Application
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="myapps-empty">
+            <div class="myapps-empty-icon">🗂️</div>
+            <p>You haven't submitted any name availability requests yet.</p>
+            <div class="myapps-new-wrap">
+                <a class="myapps-new-btn" asp-controller="@controller" asp-action="Create">
+                    <i class="fa-solid fa-plus"></i> New Application
+                </a>
             </div>
-        }
+        </div>
+    }
+
+    <hr class="myapps-divider" />
+    <div style="text-align:center;">
+        <a class="btn btn-secondary" asp-controller="Dashboard" asp-action="Index">Back to Dashboard</a>
     </div>
 </div>

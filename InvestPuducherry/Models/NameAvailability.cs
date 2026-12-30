@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Http;
@@ -12,11 +13,19 @@ namespace InvestPuducherry.Models
     /// common columns live here and the two concrete classes below only add
     /// the table mapping. The DB "create" scripts are in
     /// Database/NameAvailability_Tables.sql.
+    ///
+    /// Plugs into the shared Officer Workflow Engine (IWorkflowApplication)
+    /// so it follows the same admin flow as other services.
     /// </summary>
-    public abstract class NameAvailabilityBase
+    public abstract class NameAvailabilityBase : IWorkflowApplication
     {
         [Key]
         public int Id { get; set; }
+
+        [NotMapped]
+        public int ApplicationId => Id;
+
+        public int? UserId { get; set; }
 
         [Required(ErrorMessage = "Proposed Name 1 is required")]
         [StringLength(200)]
@@ -64,6 +73,52 @@ namespace InvestPuducherry.Models
 
         public DateTime CreatedOn { get; set; } = DateTime.Now;
 
+        // ---------------- Admin review (Name Availability administrator) ----------------
+        // Workflow status: Submitted (in workflow) / ReturnedToApplicant / Approved / Rejected.
+        // "Pending" is treated as Submitted for backward compatibility.
+        [StringLength(20)]
+        public string Status { get; set; } = "Submitted";
+
+        /// <summary>The one proposed name the administrator approved.</summary>
+        [StringLength(200)]
+        public string? ApprovedName { get; set; }
+
+        [StringLength(500)]
+        public string? AdminRemarks { get; set; }
+
+        [StringLength(100)]
+        public string? ApprovedBy { get; set; }
+
+        public DateTime? ApprovedOn { get; set; }
+
+        // ---- Shared Officer Workflow (IWorkflowApplication) ----
+        [StringLength(50)]
+        public string CurrentStage { get; set; } = "Initial Scrutiny";
+
+        public int? AssignedOfficerId { get; set; }
+
+        [StringLength(20)]
+        public string PaymentStatus { get; set; } = "NotRequested";
+
+        [StringLength(1000)]
+        public string? OfficerRemarks { get; set; }
+
+        public DateTime? ModifiedDate { get; set; }
+
+        /// <summary>Non-empty proposed names, in order (form/list helper, not a column).</summary>
+        [NotMapped]
+        public List<string> ProposedNames
+        {
+            get
+            {
+                var all = new[] { ProposedName1, ProposedName2, ProposedName3, ProposedName4, ProposedName5 };
+                var result = new List<string>();
+                foreach (var n in all)
+                    if (!string.IsNullOrWhiteSpace(n)) result.Add(n.Trim());
+                return result;
+            }
+        }
+
         // Upload controls (not stored in DB)
         [NotMapped]
         [Required(ErrorMessage = "Identity proof is required")]
@@ -77,13 +132,13 @@ namespace InvestPuducherry.Models
         public IFormFile? NocFile { get; set; }
     }
 
-    /// <summary>Name Availability of Societies ΓÇö one row per request, own table.</summary>
+    /// <summary>Name Availability of Societies — one row per request, own table.</summary>
     [Table("SocietyNameAvailabilities")]
     public class SocietyNameAvailability : NameAvailabilityBase
     {
     }
 
-    /// <summary>Name Availability of Firms ΓÇö one row per request, own table.</summary>
+    /// <summary>Name Availability of Firms — one row per request, own table.</summary>
     [Table("FirmNameAvailabilities")]
     public class FirmNameAvailability : NameAvailabilityBase
     {

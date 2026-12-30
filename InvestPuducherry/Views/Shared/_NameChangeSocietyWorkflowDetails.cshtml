@@ -1,0 +1,56 @@
+@model InvestPuducherry.Models.SocietyNameChangeRequest
+@{
+    var currentStage = ViewBag.CurrentStage as string ?? Model.CurrentStage;
+    var st = string.IsNullOrWhiteSpace(Model.RequestStatus) || Model.RequestStatus == "Pending" ? "Submitted" : Model.RequestStatus;
+    var statusClass = st switch
+    {
+        "Draft" => "myapps-status-draft",
+        "Submitted" => string.IsNullOrEmpty(currentStage) || currentStage == "Initial Scrutiny" ? "myapps-status-submitted" : "myapps-status-review",
+        "ReturnedToApplicant" => "myapps-status-rejected",
+        "Approved" => "myapps-status-approved",
+        "Rejected" => "myapps-status-rejected",
+        _ => "myapps-status-submitted"
+    };
+    var statusLabel = st switch
+    {
+        "Submitted" => string.IsNullOrEmpty(currentStage) || currentStage == "Initial Scrutiny" ? "Submitted" : $"In Progress ({currentStage})",
+        "ReturnedToApplicant" => "Returned for Correction",
+        _ => st
+    };
+}
+<fieldset class="tl-section">
+    <legend><i class="fa-solid fa-file-signature"></i> Name Change of Society - Request Details (Ref. No: @Model.RequestId)</legend>
+    <div class="preview-grid">
+        <div class="preview-field"><span class="preview-label">Application No.</span><span class="preview-value">@Model.ApplicationNo</span></div>
+        <div class="preview-field"><span class="preview-label">Serial No.</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.SerialNo) ? "-" : Model.SerialNo)</span></div>
+        <div class="preview-field"><span class="preview-label">Requested Change For</span><span class="preview-value">@Model.RequestedChangeFor</span></div>
+        <div class="preview-field"><span class="preview-label">Applicant Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.Remarks) ? "-" : Model.Remarks)</span></div>
+        <div class="preview-field"><span class="preview-label">Submitted By</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.CreatedBy) ? "-" : Model.CreatedBy)</span></div>
+        <div class="preview-field"><span class="preview-label">Submitted On</span><span class="preview-value">@Model.CreatedOn.ToString("dd-MM-yyyy HH:mm")</span></div>
+        <div class="preview-field"><span class="preview-label">Current Stage</span><span class="preview-value">@currentStage</span></div>
+        <div class="preview-field"><span class="preview-label">Status</span><span class="preview-value"><span class="myapps-status-badge @statusClass">@statusLabel</span></span></div>
+        <div class="preview-field"><span class="preview-label">Officer Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.OfficerRemarks) ? "-" : Model.OfficerRemarks)</span></div>
+        <div class="preview-field"><span class="preview-label">Admin Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.AdminRemarks) ? "-" : Model.AdminRemarks)</span></div>
+    </div>
+</fieldset>
+
+<fieldset class="tl-section">
+    <legend><i class="fa-solid fa-paperclip"></i> Uploaded Change Request Form</legend>
+    <div class="preview-doc-row">
+        <span>
+            @(string.IsNullOrWhiteSpace(Model.FormFileName) ? "Change Request Form" : Model.FormFileName)
+            @if (Model.FormFileSizeKB.HasValue && Model.FormFileSizeKB.Value > 0)
+            {
+                <span class="text-muted small">(@(Model.FormFileSizeKB.Value) KB)</span>
+            }
+        </span>
+        @if (!string.IsNullOrWhiteSpace(Model.FormFilePath))
+        {
+            <a class="btn btn-sm btn-primary" href="@Url.Content("~" + Model.FormFilePath)" target="_blank">View</a>
+        }
+        else
+        {
+            <span class="text-muted small">Not uploaded</span>
+        }
+    </div>
+</fieldset>

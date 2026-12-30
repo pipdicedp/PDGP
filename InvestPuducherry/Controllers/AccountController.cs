@@ -553,7 +553,8 @@ namespace InvestPuducherry.Controllers
                 new(ClaimTypes.Name, officer.Username),
                 new(ClaimTypes.NameIdentifier, officer.OfficerId.ToString()),
                 new(ClaimTypes.Role, "Officer"),
-                new("Designation", officer.Designation ?? string.Empty)
+                new("Designation", officer.Designation ?? string.Empty),
+                new("Department", officer.Department ?? string.Empty)
             };
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,

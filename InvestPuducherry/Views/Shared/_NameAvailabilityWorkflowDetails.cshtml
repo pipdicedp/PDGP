@@ -1,0 +1,127 @@
+@model InvestPuducherry.Models.NameAvailabilityBase
+@using System.Linq
+@{
+    var serviceType = (ViewBag.ServiceType as string) ?? "";
+    var entityType = !string.IsNullOrEmpty(serviceType)
+        ? (serviceType.Contains("Firm", StringComparison.OrdinalIgnoreCase) ? "Firm" : "Society")
+        : (ViewData["EntityType"] as string ?? "Society");
+    var currentStage = ViewBag.CurrentStage as string ?? Model.CurrentStage;
+    var isOpen = string.Equals(Model.Status, "Submitted", StringComparison.OrdinalIgnoreCase);
+    var showChoice = isOpen && ViewBag.IsFinalStage == true;
+
+    var st = string.IsNullOrWhiteSpace(Model.Status) || Model.Status == "Pending" ? "Submitted" : Model.Status;
+    var statusClass = st switch
+    {
+        "Draft" => "myapps-status-draft",
+        "Submitted" => string.IsNullOrEmpty(currentStage) || currentStage == "Initial Scrutiny" ? "myapps-status-submitted" : "myapps-status-review",
+        "ReturnedToApplicant" => "myapps-status-rejected",
+        "Approved" => "myapps-status-approved",
+        "Rejected" => "myapps-status-rejected",
+        _ => "myapps-status-submitted"
+    };
+    var statusLabel = st switch
+    {
+        "Submitted" => string.IsNullOrEmpty(currentStage) || currentStage == "Initial Scrutiny" ? "Submitted" : $"In Progress ({currentStage})",
+        "ReturnedToApplicant" => "Returned for Correction",
+        _ => st
+    };
+    string YesNo(bool? v) => v == true ? "Yes" : v == false ? "No" : "-";
+}
+<fieldset class="tl-section">
+    <legend><i class="fa-solid fa-file-signature"></i> Name Availability of @entityType - Application Details (Ref. No: @Model.Id)</legend>
+    <div class="preview-grid">
+        <div class="preview-field"><span class="preview-label">Applicant Name</span><span class="preview-value">@Model.ApplicantName</span></div>
+        <div class="preview-field"><span class="preview-label">Address</span><span class="preview-value">@Model.ApplicantAddress</span></div>
+        <div class="preview-field"><span class="preview-label">Mobile No</span><span class="preview-value">@Model.MobileNo</span></div>
+        <div class="preview-field"><span class="preview-label">Email Id</span><span class="preview-value">@Model.Email</span></div>
+        <div class="preview-field"><span class="preview-label">Purpose</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.Purpose) ? "-" : Model.Purpose)</span></div>
+        <div class="preview-field"><span class="preview-label">In Consonance with Objects</span><span class="preview-value">@YesNo(Model.InConsonanceWithObjects)</span></div>
+        <div class="preview-field"><span class="preview-label">NOC Attached</span><span class="preview-value">@YesNo(Model.NocAttached)</span></div>
+        <div class="preview-field"><span class="preview-label">Emblems Act Compliant</span><span class="preview-value">@YesNo(Model.EmblemsActCompliant)</span></div>
+        <div class="preview-field"><span class="preview-label">Submitted On</span><span class="preview-value">@Model.CreatedOn.ToString("dd-MM-yyyy HH:mm")</span></div>
+        <div class="preview-field"><span class="preview-label">Current Stage</span><span class="preview-value">@currentStage</span></div>
+        <div class="preview-field"><span class="preview-label">Status</span><span class="preview-value"><span class="myapps-status-badge @statusClass">@statusLabel</span></span></div>
+        <div class="preview-field"><span class="preview-label">Approved Name</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ApprovedName) ? "-" : Model.ApprovedName)</span></div>
+        <div class="preview-field"><span class="preview-label">Officer Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.OfficerRemarks) ? "-" : Model.OfficerRemarks)</span></div>
+        <div class="preview-field"><span class="preview-label">Admin Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.AdminRemarks) ? "-" : Model.AdminRemarks)</span></div>
+        <div class="preview-field"><span class="preview-label">Approved By / On</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ApprovedBy) ? "-" : $"{Model.ApprovedBy} ({Model.ApprovedOn?.ToString("dd-MM-yyyy HH:mm") ?? "-"})")</span></div>
+    </div>
+</fieldset>
+
+<fieldset class="tl-section">
+    <legend><i class="fa-solid fa-paperclip"></i> Uploaded Documents</legend>
+    <div class="preview-doc-row">
+        <span>Identity Proof</span>
+        @if (!string.IsNullOrWhiteSpace(Model.IdentityProofPath))
+        {
+            <a class="btn btn-sm btn-primary" href="@Url.Content(Model.IdentityProofPath.StartsWith("~") || Model.IdentityProofPath.StartsWith("/") ? Model.IdentityProofPath : "~/" + Model.IdentityProofPath)" target="_blank">View</a>
+        }
+        else
+        {
+            <span class="text-muted small">Not uploaded</span>
+        }
+    </div>
+    <div class="preview-doc-row">
+        <span>Signature Proof</span>
+        @if (!string.IsNullOrWhiteSpace(Model.SignatureProofPath))
+        {
+            <a class="btn btn-sm btn-primary" href="@Url.Content(Model.SignatureProofPath.StartsWith("~") || Model.SignatureProofPath.StartsWith("/") ? Model.SignatureProofPath : "~/" + Model.SignatureProofPath)" target="_blank">View</a>
+        }
+        else
+        {
+            <span class="text-muted small">Not uploaded</span>
+        }
+    </div>
+    <div class="preview-doc-row">
+        <span>NOC</span>
+        @if (!string.IsNullOrWhiteSpace(Model.NocPath))
+        {
+            <a class="btn btn-sm btn-primary" href="@Url.Content(Model.NocPath.StartsWith("~") || Model.NocPath.StartsWith("/") ? Model.NocPath : "~/" + Model.NocPath)" target="_blank">View</a>
+        }
+        else
+        {
+            <span class="text-muted small">Not uploaded</span>
+        }
+    </div>
+</fieldset>
+
+<fieldset class="tl-section">
+    <legend><i class="fa-solid fa-list-check"></i> Proposed Names</legend>
+    @if (showChoice)
+    {
+        <p class="tl-note" style="color:#1a3a52; background:#FFF8E6; border-left:4px solid #D4A017; padding:10px 14px; border-radius:6px;">
+            Select exactly one proposed name to approve in the Final Approval panel below.
+        </p>
+    }
+    @if (!Model.ProposedNames.Any())
+    {
+        <p class="tl-note">No proposed names found.</p>
+    }
+    else
+    {
+        int index = 1;
+        foreach (var name in Model.ProposedNames)
+        {
+            <div class="naa-choice-row">
+                @if (showChoice)
+                {
+                    <input type="radio" name="proposedNameChoice" id="proposedName_@index" value="@name" class="form-check-input" style="margin:0;" />
+                    <label for="proposedName_@index" class="mb-0 flex-grow-1" style="cursor:pointer;">
+                        <span style="color:#6B7280; margin-right:6px;">@index.</span>
+                        <strong style="color:#1a3a52;">@name</strong>
+                    </label>
+                }
+                else
+                {
+                    <span style="color:#6B7280;">@index.</span>
+                    <strong style="color:#1a3a52;" class="flex-grow-1">@name</strong>
+                }
+                @if (string.Equals(Model.ApprovedName, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    <span class="naa-badge approved" style="background:#DCF3E4;color:#1D6E3E;border-radius:12px;padding:3px 10px;font-size:11px;font-weight:700;">Approved</span>
+                }
+            </div>
+            index++;
+        }
+    }
+</fieldset>

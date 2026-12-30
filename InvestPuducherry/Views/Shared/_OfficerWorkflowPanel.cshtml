@@ -83,6 +83,9 @@
                 var paymentStatus = payment?.PaymentStatus ?? "NotRequested";
                 // CAF department workflows have no applicant-payment step: the controller sets ViewBag.HidePayment.
                 var hidePayment = ViewBag.HidePayment == true;
+                // Set by controllers when an application is already decided
+                // (Approved/Rejected/ReturnedToApplicant): no further action buttons show.
+                var hideFinalActions = ViewBag.HideFinalActions == true;
                 var forwardBlocked = isInspectionStage && !hidePayment && paymentStatus != "Paid";
                 var paymentPendingBlock = paymentStatus == "Pending";
             }
@@ -237,7 +240,7 @@
                     }
                 </fieldset>
             }
-            else
+            else if (!hideFinalActions)
             {
                 var stageDocuments = (List<InvestPuducherry.Models.WorkflowSupportingDocument>)ViewBag.StageDocuments;
                 var stageDocOfficerNames = (Dictionary<int, string>)ViewBag.StageDocumentOfficerNames;

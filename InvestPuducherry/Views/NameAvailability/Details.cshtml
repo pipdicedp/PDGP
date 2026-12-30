@@ -1,0 +1,217 @@
+@model InvestPuducherry.Models.NameAvailabilityBase
+@{
+    ViewData["Title"] = ViewData["Title"] as string ?? "Name Availability - Details";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+
+    var entityType = ViewData["EntityType"] as string ?? (Model is InvestPuducherry.Models.FirmNameAvailability ? "Firm" : "Society");
+    var entityPlural = entityType == "Firm" ? "Firms" : "Societies";
+    var controller = entityType == "Firm" ? "NameAvailabilityFirm" : "NameAvailability";
+
+    var st = string.IsNullOrWhiteSpace(Model.Status) || Model.Status == "Pending" ? "Submitted" : Model.Status;
+    var statusClass = st switch
+    {
+        "Draft" => "myapps-status-draft",
+        "Submitted" => string.IsNullOrEmpty(Model.CurrentStage) || Model.CurrentStage == "Initial Scrutiny" ? "myapps-status-submitted" : "myapps-status-review",
+        "ReturnedToApplicant" => "myapps-status-rejected",
+        "Approved" => "myapps-status-approved",
+        "Rejected" => "myapps-status-rejected",
+        _ => "myapps-status-submitted"
+    };
+    var statusText = st switch
+    {
+        "Submitted" => string.IsNullOrEmpty(Model.CurrentStage) || Model.CurrentStage == "Initial Scrutiny" ? "Submitted" : $"In Progress — {Model.CurrentStage}",
+        "ReturnedToApplicant" => "Returned for Correction",
+        _ => st
+    };
+    string YesNo(bool? v) => v == true ? "Yes" : v == false ? "No" : "—";
+
+    ViewBag.SubmittedOn = (DateTime?)Model.CreatedOn;
+    ViewBag.CurrentStage = Model.CurrentStage;
+    ViewBag.Payment = null;
+    if (ViewBag.History == null)
+    {
+        ViewBag.History = new List<InvestPuducherry.Models.WorkflowHistory>();
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reg_css/registration.css" asp-append-version="true" />
+    <style>
+        .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 28px;}
+        .preview-field{padding-bottom:10px;border-bottom:1px solid #eee;}
+        .preview-label{display:block;font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;color:#8a92a3;margin-bottom:3px;}
+        .preview-value{display:block;font-size:0.92rem;color:#1a3a52;font-weight:600;word-break:break-word;}
+        .preview-doc-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:12px;}
+        .preview-doc-row:last-child{border-bottom:none;}
+        @@media print { .tl-actions, .reg-no-print { display:none !important; } }
+    </style>
+}
+
+<div class="tl-container reg-container">
+
+    <div class="tl-header">
+        <h2>NAME AVAILABILITY OF @entityPlural.ToUpper()</h2>
+        <h3>Application Details &amp; Status Tracking</h3>
+        <p class="mb-0">Ref. No: @Model.Id</p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="reg-notice reg-notice-error">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="reg-notice reg-notice-success">@TempData["Success"]</div>
+    }
+
+    <div class="reg-status-bar">
+        <div>
+            <strong>Ref. No:</strong> @Model.Id
+        </div>
+        <span class="myapps-status-badge @statusClass">@statusText</span>
+        <span class="reg-hint mb-0">Submitted on @Model.CreatedOn.ToString("dd-MM-yyyy")</span>
+    </div>
+
+    @if (st == "ReturnedToApplicant")
+    {
+        <div class="reg-notice reg-notice-warn">
+            <strong>Returned for Correction.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+            {
+                <div class="mt-1">Officer's remarks: @Model.OfficerRemarks</div>
+            }
+            <div class="mt-2">
+                <a class="btn btn-sm btn-primary" asp-controller="@controller" asp-action="Edit" asp-route-id="@Model.Id">Correct &amp; Resubmit</a>
+            </div>
+        </div>
+    }
+    else if (st == "Approved")
+    {
+        <div class="reg-notice reg-notice-success">
+            <strong>Application Approved.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.ApprovedName))
+            {
+                <div class="mt-1">Approved Name: @Model.ApprovedName</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+            {
+                <div class="mt-1">Remarks: @Model.AdminRemarks</div>
+            }
+        </div>
+    }
+    else if (st == "Rejected")
+    {
+        <div class="reg-notice reg-notice-error">
+            <strong>Application Rejected.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+            {
+                <div class="mt-1">Remarks: @Model.OfficerRemarks</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+            {
+                <div class="mt-1">Admin Remarks: @Model.AdminRemarks</div>
+            }
+        </div>
+    }
+
+    <partial name="_RegistrationProgress" model="(InvestPuducherry.Models.IWorkflowApplication)Model" />
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-signature"></i> Proposed Names &amp; Purpose</legend>
+        <div class="preview-grid">
+            <div class="preview-field"><span class="preview-label">Proposed Name 1</span><span class="preview-value">@Model.ProposedName1</span></div>
+            <div class="preview-field"><span class="preview-label">Proposed Name 2</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ProposedName2) ? "—" : Model.ProposedName2)</span></div>
+            <div class="preview-field"><span class="preview-label">Proposed Name 3</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ProposedName3) ? "—" : Model.ProposedName3)</span></div>
+            <div class="preview-field"><span class="preview-label">Proposed Name 4</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ProposedName4) ? "—" : Model.ProposedName4)</span></div>
+            <div class="preview-field"><span class="preview-label">Proposed Name 5</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.ProposedName5) ? "—" : Model.ProposedName5)</span></div>
+            <div class="preview-field"><span class="preview-label">Purpose / Objects</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.Purpose) ? "—" : Model.Purpose)</span></div>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-user"></i> Applicant Details</legend>
+        <div class="preview-grid">
+            <div class="preview-field"><span class="preview-label">Applicant Name</span><span class="preview-value">@Model.ApplicantName</span></div>
+            <div class="preview-field"><span class="preview-label">Mobile No</span><span class="preview-value">@Model.MobileNo</span></div>
+            <div class="preview-field"><span class="preview-label">Email Id</span><span class="preview-value">@Model.Email</span></div>
+            <div class="preview-field"><span class="preview-label">Applicant Address</span><span class="preview-value">@Model.ApplicantAddress</span></div>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-clipboard-check"></i> Declarations</legend>
+        <div class="preview-grid">
+            <div class="preview-field"><span class="preview-label">In Consonance with Objects</span><span class="preview-value">@YesNo(Model.InConsonanceWithObjects)</span></div>
+            <div class="preview-field"><span class="preview-label">NOC Attached</span><span class="preview-value">@YesNo(Model.NocAttached)</span></div>
+            <div class="preview-field"><span class="preview-label">Emblems Act Compliant</span><span class="preview-value">@YesNo(Model.EmblemsActCompliant)</span></div>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-paperclip"></i> Uploaded Documents</legend>
+        <div class="preview-doc-row">
+            <span>Identity Proof</span>
+            @if (!string.IsNullOrWhiteSpace(Model.IdentityProofPath))
+            {
+                <a class="btn btn-sm btn-primary" href="@Url.Content(Model.IdentityProofPath.StartsWith("~") || Model.IdentityProofPath.StartsWith("/") ? Model.IdentityProofPath : "~/" + Model.IdentityProofPath)" target="_blank">View</a>
+            }
+            else
+            {
+                <span class="reg-hint">Not uploaded</span>
+            }
+        </div>
+        <div class="preview-doc-row">
+            <span>Signature Proof</span>
+            @if (!string.IsNullOrWhiteSpace(Model.SignatureProofPath))
+            {
+                <a class="btn btn-sm btn-primary" href="@Url.Content(Model.SignatureProofPath.StartsWith("~") || Model.SignatureProofPath.StartsWith("/") ? Model.SignatureProofPath : "~/" + Model.SignatureProofPath)" target="_blank">View</a>
+            }
+            else
+            {
+                <span class="reg-hint">Not uploaded</span>
+            }
+        </div>
+        <div class="preview-doc-row">
+            <span>NOC</span>
+            @if (!string.IsNullOrWhiteSpace(Model.NocPath))
+            {
+                <a class="btn btn-sm btn-primary" href="@Url.Content(Model.NocPath.StartsWith("~") || Model.NocPath.StartsWith("/") ? Model.NocPath : "~/" + Model.NocPath)" target="_blank">View</a>
+            }
+            else
+            {
+                <span class="reg-hint">Not uploaded</span>
+            }
+        </div>
+    </fieldset>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ApprovedName) || !string.IsNullOrWhiteSpace(Model.AdminRemarks) || !string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+    {
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-stamp"></i> Decision &amp; Remarks</legend>
+            <div class="preview-grid">
+                @if (!string.IsNullOrWhiteSpace(Model.ApprovedName))
+                {
+                    <div class="preview-field"><span class="preview-label">Approved Name</span><span class="preview-value" style="color:#1D6E3E;">@Model.ApprovedName</span></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+                {
+                    <div class="preview-field"><span class="preview-label">Officer Remarks</span><span class="preview-value">@Model.OfficerRemarks</span></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+                {
+                    <div class="preview-field"><span class="preview-label">Admin Remarks</span><span class="preview-value">@Model.AdminRemarks</span></div>
+                }
+            </div>
+        </fieldset>
+    }
+
+    <div class="tl-actions reg-actions">
+        <a class="btn btn-secondary" asp-controller="@controller" asp-action="Index">Back</a>
+        @if (st == "ReturnedToApplicant")
+        {
+            <a class="btn btn-primary" asp-controller="@controller" asp-action="Edit" asp-route-id="@Model.Id">Correct &amp; Resubmit</a>
+        }
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Print</button>
+    </div>
+</div>

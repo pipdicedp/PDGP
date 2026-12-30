@@ -1,171 +1,234 @@
-﻿@model InvestPuducherry.Models.NameAvailabilityBase
+@model InvestPuducherry.Models.NameAvailabilityBase
 @{
-    var entityType = (ViewData["EntityType"] as string) ?? "Society";
-    var entityPlural = entityType == "Firm" ? "Firms" : "Societies";
-    ViewData["Title"] = $"Name Availability of {entityPlural}";
+    ViewData["Title"] = ViewData["Title"] as string ?? "Name Availability";
     Layout = "~/Views/Shared/_UserLayout.cshtml";
+
+    var entityType = ViewData["EntityType"] as string ?? "Society";
+    var entityPlural = entityType == "Firm" ? "Firms" : "Societies";
+    var controller = entityType == "Firm" ? "NameAvailabilityFirm" : "NameAvailability";
+    var isEdit = Model.Id > 0;
+    var isReturned = isEdit && string.Equals(Model.Status, "ReturnedToApplicant", StringComparison.OrdinalIgnoreCase);
 }
 
-<style>
-    .na-card { max-width: 780px; margin: 20px auto; border: 1px solid #337ab7; border-radius: 4px; background: #fff; }
-    .na-header { background: #337ab7; color: #fff; text-align: center; font-weight: 700; padding: 14px; font-size: 14px; }
-    .na-body { padding: 30px 40px 40px; font-size: 11px; }
-    .na-body label { font-weight: 700; font-size: 11px; display: block; margin-bottom: 6px; }
-    .na-body .req { color: #d00; }
-    .na-body .form-control { width: 100%; border: 1px solid #2e9e1f; border-radius: 3px; padding: 6px 8px; font-size: 11px; }
-    .na-body .form-control:focus { outline: none; box-shadow: 0 0 3px #2e9e1f; }
-    .na-body textarea.form-control { height: 62px; resize: vertical; }
-    .na-section { font-weight: 700; font-size: 11px; margin: 10px 0 14px; }
-    .na-row { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 18px; }
-    .na-col { flex: 1 1 200px; min-width: 200px; }
-    .na-yn { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 20px; }
-    .na-yn .q { flex: 1; font-weight: 700; font-size: 11px; }
-    .na-yn .opts { width: 200px; font-weight: 700; }
-    .na-yn .opts input { margin: 0 4px 0 2px; }
-    .na-note { text-align: center; font-weight: 700; font-size: 11px; color: #a94442; margin-top: 12px; }
-    .na-actions { text-align: center; margin-top: 20px; }
-    .btn-save { background: #337ab7; color: #fff; border: none; padding: 9px 34px; border-radius: 3px; font-size: 13px; cursor: pointer; }
-    .btn-save:hover { background: #286090; }
-    .btn-reset { background: #777; color: #fff; border: none; padding: 9px 26px; border-radius: 3px; font-size: 13px; cursor: pointer; margin-left: 8px; }
-    .text-danger { color: #d00; font-size: 10px; }
-    .na-alert { background: #dff0d8; border: 1px solid #3c763d; color: #3c763d; padding: 10px 14px; margin-bottom: 18px; border-radius: 3px; font-size: 12px; }
-</style>
+<div class="tl-container">
 
-<div class="na-card">
-    <div class="na-header">@ViewData["Title"]</div>
-
-    <div class="na-body">
-        @if (TempData["Success"] != null)
-        {
-            <div class="na-alert">@TempData["Success"]</div>
-        }
-
-        <form asp-action="Create" method="post" enctype="multipart/form-data">
-
-            <div class="na-section">Proposed Name Of The @entityType:</div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>Proposed Name <span class="req">*</span></label>
-                    <input asp-for="ProposedName1" class="form-control" placeholder="Proposed Name 1" />
-                    <span asp-validation-for="ProposedName1" class="text-danger"></span>
-                </div>
-                <div class="na-col">
-                    <label>Proposed Name</label>
-                    <input asp-for="ProposedName2" class="form-control" placeholder="Proposed Name 2" />
-                </div>
-                <div class="na-col">
-                    <label>Proposed Name</label>
-                    <input asp-for="ProposedName3" class="form-control" placeholder="Proposed Name 3" />
-                </div>
-            </div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>Proposed Name</label>
-                    <input asp-for="ProposedName4" class="form-control" placeholder="Proposed Name 4" />
-                </div>
-                <div class="na-col">
-                    <label>Proposed Name</label>
-                    <input asp-for="ProposedName5" class="form-control" placeholder="Proposed Name 5" />
-                </div>
-                <div class="na-col"></div>
-            </div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>Objects/Purpose of the @entityType :</label>
-                    <textarea asp-for="Purpose" class="form-control" placeholder="Purpose Of The @entityType"></textarea>
-                </div>
-            </div>
-
-            <div class="na-section" style="margin-top:30px;">Applicant Details :</div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>Applicant Name <span class="req">*</span></label>
-                    <input asp-for="ApplicantName" class="form-control" placeholder="Applicant Name" />
-                    <span asp-validation-for="ApplicantName" class="text-danger"></span>
-                </div>
-                <div class="na-col">
-                    <label>Applicant Address <span class="req">*</span></label>
-                    <textarea asp-for="ApplicantAddress" class="form-control" placeholder="Applicant Address"></textarea>
-                    <span asp-validation-for="ApplicantAddress" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>Telephone/Mobile No. <span class="req">*</span></label>
-                    <input asp-for="MobileNo" class="form-control" placeholder="Mobile No" maxlength="10" />
-                    <span asp-validation-for="MobileNo" class="text-danger"></span>
-                </div>
-                <div class="na-col">
-                    <label>Email Id <span class="req">*</span></label>
-                    <input asp-for="Email" class="form-control" placeholder="Email Id" />
-                    <span asp-validation-for="Email" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div style="margin-top:34px;">
-                <div class="na-yn">
-                    <div class="q">Whether the proposed name is in consonance with the objects of the Association/@entityType.</div>
-                    <div class="opts">
-                        Yes<input type="radio" asp-for="InConsonanceWithObjects" value="true" />
-                        No<input type="radio" asp-for="InConsonanceWithObjects" value="false" />
-                        <br /><span asp-validation-for="InConsonanceWithObjects" class="text-danger"></span>
-                    </div>
-                </div>
-
-                <div class="na-yn">
-                    <div class="q">Whether NOC is attached if the proposed name resembling the name of govt.authority/reputed organization.</div>
-                    <div class="opts">
-                        Yes<input type="radio" asp-for="NocAttached" value="true" />
-                        No<input type="radio" asp-for="NocAttached" value="false" />
-                        <br /><span asp-validation-for="NocAttached" class="text-danger"></span>
-                    </div>
-                </div>
-
-                <div class="na-yn">
-                    <div class="q">Whether the name is in accordance with the provision of Emblems and Names(Prevention of improper use)Act,1950:.</div>
-                    <div class="opts">
-                        Yes<input type="radio" asp-for="EmblemsActCompliant" value="true" />
-                        No<input type="radio" asp-for="EmblemsActCompliant" value="false" />
-                        <br /><span asp-validation-for="EmblemsActCompliant" class="text-danger"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="na-row" style="margin-top:30px;">
-                <div class="na-col">
-                    <label>Self attested copy of Identity Proof <span class="req">*</span></label>
-                    <input asp-for="IdentityProofFile" type="file" accept=".pdf" />
-                    <br /><span asp-validation-for="IdentityProofFile" class="text-danger"></span>
-                </div>
-                <div class="na-col">
-                    <label>Self attested copy of Signature Proof(PAN card/driving licence/TC/Mark Sheet) <span class="req">*</span></label>
-                    <input asp-for="SignatureProofFile" type="file" accept=".pdf" />
-                    <br /><span asp-validation-for="SignatureProofFile" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div class="na-row">
-                <div class="na-col">
-                    <label>NOC from the concerned authority(Govt/Reputed organization)</label>
-                    <input asp-for="NocFile" type="file" accept=".pdf" />
-                    <br /><span asp-validation-for="NocFile" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div class="na-note">Note: Only allowed PDF file and Maximum size of uploading file is 1MB</div>
-
-            <div class="na-actions">
-                <button type="submit" class="btn-save">Save</button>
-                <button type="reset" class="btn-reset">Reset</button>
-            </div>
-        </form>
+    <div class="tl-header">
+        <h2>APPLICATION FOR</h2>
+        <h3>NAME AVAILABILITY OF @entityPlural.ToUpper()</h3>
+        <p class="mb-0">Society Registration, Government of Puducherry</p>
     </div>
+
+    @if (isReturned)
+    {
+        <div style="background:#FFF8E6; border-left:4px solid #D4A017; padding:12px 16px; border-radius:6px; margin-bottom:18px;">
+            <strong style="color:#1a3a52;">Returned for Correction</strong>
+            <p class="mb-1 mt-1" style="color:#1a3a52;">
+                Please review and correct the details below, then resubmit your application.
+            </p>
+            @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+            {
+                <div style="color:#7A241D; font-weight:600;">Officer's remarks: @Model.OfficerRemarks</div>
+            }
+        </div>
+    }
+
+    <form asp-controller="@controller" asp-action="@(isEdit ? "Edit" : "Create")"
+          asp-route-id="@(isEdit ? Model.Id : (int?)null)"
+          method="post" enctype="multipart/form-data">
+
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-signature"></i> Proposed Names &amp; Purpose</legend>
+            <div class="tl-grid-2">
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ProposedName1"></label> <span class="req">*</span>
+                    <input asp-for="ProposedName1" class="form-control shadow-sm" maxlength="200" placeholder="Enter first choice of name" />
+                    <span asp-validation-for="ProposedName1" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ProposedName2">Proposed Name 2</label>
+                    <input asp-for="ProposedName2" class="form-control shadow-sm" maxlength="200" placeholder="Optional" />
+                    <span asp-validation-for="ProposedName2" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ProposedName3">Proposed Name 3</label>
+                    <input asp-for="ProposedName3" class="form-control shadow-sm" maxlength="200" placeholder="Optional" />
+                    <span asp-validation-for="ProposedName3" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ProposedName4">Proposed Name 4</label>
+                    <input asp-for="ProposedName4" class="form-control shadow-sm" maxlength="200" placeholder="Optional" />
+                    <span asp-validation-for="ProposedName4" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ProposedName5">Proposed Name 5</label>
+                    <input asp-for="ProposedName5" class="form-control shadow-sm" maxlength="200" placeholder="Optional" />
+                    <span asp-validation-for="ProposedName5" class="text-danger small"></span>
+                </div>
+                <div class="form-group tl-col-full">
+                    <label class="form-label fw-semibold" asp-for="Purpose">Purpose / Objects</label>
+                    <textarea asp-for="Purpose" class="form-control shadow-sm" rows="3" maxlength="1000" placeholder="State the purpose / objects for which the name is proposed"></textarea>
+                    <span asp-validation-for="Purpose" class="text-danger small"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-user"></i> Applicant Details</legend>
+            <div class="tl-grid-2">
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="ApplicantName">Applicant Name</label> <span class="req">*</span>
+                    <input asp-for="ApplicantName" class="form-control shadow-sm" maxlength="150" />
+                    <span asp-validation-for="ApplicantName" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="MobileNo">Mobile No</label> <span class="req">*</span>
+                    <input asp-for="MobileNo" class="form-control shadow-sm" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" />
+                    <span asp-validation-for="MobileNo" class="text-danger small"></span>
+                </div>
+                <div class="form-group tl-col-full">
+                    <label class="form-label fw-semibold" asp-for="ApplicantAddress">Applicant Address</label> <span class="req">*</span>
+                    <textarea asp-for="ApplicantAddress" class="form-control shadow-sm" rows="3" maxlength="500"></textarea>
+                    <span asp-validation-for="ApplicantAddress" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="Email">Email Id</label> <span class="req">*</span>
+                    <input asp-for="Email" type="email" class="form-control shadow-sm" maxlength="150" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-clipboard-check"></i> Declarations</legend>
+            <div class="tl-grid-2">
+                <div class="form-group">
+                    <label class="form-label fw-semibold d-block">Is the proposed name in consonance with the objects of the @(entityType == "Firm" ? "firm" : "society")? <span class="req">*</span></label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="InConsonanceWithObjects" id="inObjYes" value="true"
+                               data-val="true" data-val-required="Please select Yes or No"
+                               checked="@(Model.InConsonanceWithObjects == true ? "checked" : null)" />
+                        <label class="form-check-label" for="inObjYes">Yes</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="InConsonanceWithObjects" id="inObjNo" value="false"
+                               checked="@(Model.InConsonanceWithObjects == false ? "checked" : null)" />
+                        <label class="form-check-label" for="inObjNo">No</label>
+                    </div>
+                    <div><span asp-validation-for="InConsonanceWithObjects" class="text-danger small"></span></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label fw-semibold d-block">Is NOC attached? <span class="req">*</span></label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="NocAttached" id="nocYes" value="true"
+                               data-val="true" data-val-required="Please select Yes or No"
+                               checked="@(Model.NocAttached == true ? "checked" : null)" />
+                        <label class="form-check-label" for="nocYes">Yes</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="NocAttached" id="nocNo" value="false"
+                               checked="@(Model.NocAttached == false ? "checked" : null)" />
+                        <label class="form-check-label" for="nocNo">No</label>
+                    </div>
+                    <div><span asp-validation-for="NocAttached" class="text-danger small"></span></div>
+                </div>
+
+                <div class="form-group tl-col-full">
+                    <label class="form-label fw-semibold d-block">Is the proposed name compliant with the Emblems and Names (Prevention of Improper Use) Act, 1950? <span class="req">*</span></label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="EmblemsActCompliant" id="embYes" value="true"
+                               data-val="true" data-val-required="Please select Yes or No"
+                               checked="@(Model.EmblemsActCompliant == true ? "checked" : null)" />
+                        <label class="form-check-label" for="embYes">Yes</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="EmblemsActCompliant" id="embNo" value="false"
+                               checked="@(Model.EmblemsActCompliant == false ? "checked" : null)" />
+                        <label class="form-check-label" for="embNo">No</label>
+                    </div>
+                    <div><span asp-validation-for="EmblemsActCompliant" class="text-danger small"></span></div>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-file-arrow-up"></i> Upload Documents</legend>
+            <div class="tl-grid-2">
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="IdentityProofFile">Identity Proof</label>
+                    @if (!isEdit)
+                    {
+                        <span class="req">*</span>
+                        <input asp-for="IdentityProofFile" type="file" class="form-control shadow-sm" accept=".pdf" />
+                    }
+                    else
+                    {
+                        <input type="file" name="IdentityProofFile" id="IdentityProofFile" class="form-control shadow-sm" accept=".pdf" />
+                    }
+                    @if (isEdit && !string.IsNullOrWhiteSpace(Model.IdentityProofPath))
+                    {
+                        <div class="reg-hint mt-1">
+                            Uploaded: <a href="@Url.Content(Model.IdentityProofPath.StartsWith("~") || Model.IdentityProofPath.StartsWith("/") ? Model.IdentityProofPath : "~/" + Model.IdentityProofPath)" target="_blank">View Identity Proof</a> (leave blank to keep existing)
+                        </div>
+                    }
+                    <span asp-validation-for="IdentityProofFile" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="SignatureProofFile">Signature Proof</label>
+                    @if (!isEdit)
+                    {
+                        <span class="req">*</span>
+                        <input asp-for="SignatureProofFile" type="file" class="form-control shadow-sm" accept=".pdf" />
+                    }
+                    else
+                    {
+                        <input type="file" name="SignatureProofFile" id="SignatureProofFile" class="form-control shadow-sm" accept=".pdf" />
+                    }
+                    @if (isEdit && !string.IsNullOrWhiteSpace(Model.SignatureProofPath))
+                    {
+                        <div class="reg-hint mt-1">
+                            Uploaded: <a href="@Url.Content(Model.SignatureProofPath.StartsWith("~") || Model.SignatureProofPath.StartsWith("/") ? Model.SignatureProofPath : "~/" + Model.SignatureProofPath)" target="_blank">View Signature Proof</a> (leave blank to keep existing)
+                        </div>
+                    }
+                    <span asp-validation-for="SignatureProofFile" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label fw-semibold" asp-for="NocFile">NOC (mandatory if NOC attached = Yes)</label>
+                    <input asp-for="NocFile" type="file" class="form-control shadow-sm" accept=".pdf" />
+                    @if (isEdit && !string.IsNullOrWhiteSpace(Model.NocPath))
+                    {
+                        <div class="reg-hint mt-1">
+                            Uploaded: <a href="@Url.Content(Model.NocPath.StartsWith("~") || Model.NocPath.StartsWith("/") ? Model.NocPath : "~/" + Model.NocPath)" target="_blank">View NOC</a> (leave blank to keep existing)
+                        </div>
+                    }
+                    <span asp-validation-for="NocFile" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="tl-note mt-3 p-3 rounded" style="background:#FFF8E6; border-left:4px solid #D4A017;">
+                <i class="fa-solid fa-circle-info"></i> Note: Only PDF file allowed, maximum size of uploading file is 1MB.
+            </div>
+        </fieldset>
+
+        <div class="tl-actions">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "Resubmit Application" : "Submit")</button>
+            <a asp-controller="@controller" asp-action="Index" class="btn btn-secondary">Back</a>
+            @if (!isEdit)
+            {
+                <button type="reset" class="btn btn-secondary">Reset</button>
+            }
+        </div>
+    </form>
 </div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reg_css/registration.css" asp-append-version="true" />
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

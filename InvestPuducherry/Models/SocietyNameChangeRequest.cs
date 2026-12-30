@@ -8,17 +8,23 @@ namespace InvestPuducherry.Models
 {
     /// <summary>
     /// Society - Request for Name / Business Place / Members (Name Change of Society).
-    /// Maps 1:1 to dbo.SocietyNameChangeRequest — the table columns are fixed by
-    /// whatever is defined in the database (see Database/SocietyNameChange_Tables.sql).
-    /// The uploaded Change Request Form is stored on disk under
-    /// wwwroot\uploads\societynamechange\ and its path/name/type/size are saved here.
+    /// Maps 1:1 to dbo.SocietyNameChangeRequest.
+    /// Plugs into the shared Officer Workflow Engine (IWorkflowApplication).
     /// </summary>
     [Table("SocietyNameChangeRequest")]
-    public class SocietyNameChangeRequest
+    public class SocietyNameChangeRequest : IWorkflowApplication
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int RequestId { get; set; }
+
+        [NotMapped]
+        public int Id => RequestId;
+
+        [NotMapped]
+        public int ApplicationId => RequestId;
+
+        public int? UserId { get; set; }
 
         [Required(ErrorMessage = "Application No. is required")]
         [StringLength(50)]
@@ -57,9 +63,25 @@ namespace InvestPuducherry.Models
         [StringLength(2000)]
         public string Remarks { get; set; } = string.Empty;
 
-        /// <summary>Workflow status — "Submitted" when the citizen saves the request.</summary>
+        /// <summary>Remarks written by the reviewing administrator (approval/rejection).</summary>
+        [StringLength(500)]
+        public string? AdminRemarks { get; set; }
+
+        /// <summary>
+        /// Workflow status - "Submitted" when the citizen saves the request.
+        /// Mapped to the existing dbo.SocietyNameChangeRequest.RequestStatus column
+        /// so the shared WorkflowEngineService can query and update it directly.
+        /// </summary>
         [StringLength(20)]
-        public string RequestStatus { get; set; } = "Submitted";
+        public string Status { get; set; } = "Submitted";
+
+        /// <summary>Legacy property name kept for existing forms/views.</summary>
+        [NotMapped]
+        public string RequestStatus
+        {
+            get => Status;
+            set => Status = value;
+        }
 
         [StringLength(100)]
         public string? CreatedBy { get; set; }
@@ -72,6 +94,20 @@ namespace InvestPuducherry.Models
         public DateTime? ModifiedOn { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        // ---- Shared Officer Workflow (IWorkflowApplication) ----
+        [StringLength(50)]
+        public string CurrentStage { get; set; } = "Initial Scrutiny";
+
+        public int? AssignedOfficerId { get; set; }
+
+        [StringLength(20)]
+        public string PaymentStatus { get; set; } = "NotRequested";
+
+        [StringLength(1000)]
+        public string? OfficerRemarks { get; set; }
+
+        public DateTime? ModifiedDate { get; set; }
 
         // ---------- form-only members (not columns in the table) ----------
 

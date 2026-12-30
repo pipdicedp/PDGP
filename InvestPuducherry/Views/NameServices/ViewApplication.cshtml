@@ -1,0 +1,260 @@
+@model InvestPuducherry.Models.IWorkflowApplication
+@{
+    ViewData["Title"] = (ViewBag.ServiceType as string) ?? "Application Details";
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+
+    var stages = InvestPuducherry.Models.OfficerWorkflow.Stages;
+    var currentStage = ViewBag.CurrentStage as string ?? Model.CurrentStage;
+    var isDecided = ViewBag.IsDecided == true;
+    var isApproved = string.Equals(Model.Status, "Approved", StringComparison.OrdinalIgnoreCase);
+    var isReturned = string.Equals(Model.Status, "ReturnedToApplicant", StringComparison.OrdinalIgnoreCase);
+    var currentStageIndex = isApproved
+        ? stages.Length
+        : Math.Max(0, InvestPuducherry.Models.OfficerWorkflow.StageIndex(currentStage));
+    var detailsPartial = (string)ViewBag.DetailsPartial;
+    var isNameAvailability = detailsPartial.Contains("NameAvailability");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+    <style>
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 16px 28px;
+        }
+
+        .preview-field {
+            padding: 2px 0 12px;
+            border-bottom: 1px solid #e9eef2;
+        }
+
+        .preview-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7b8c;
+            margin-bottom: 5px;
+        }
+
+        .preview-label::after {
+            content: ":";
+        }
+
+        .preview-value {
+            display: block;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            color: #1a3a52;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .tl-officer-role-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+            margin-bottom: 16px;
+            padding: 12px 18px;
+            border: 1px solid #d7e3ec;
+            border-left: 4px solid #2c5282;
+            border-radius: 8px;
+            background: #f4f8fb;
+            color: #1a3a52;
+            font-size: 0.88rem;
+        }
+
+        .tl-officer-role-strip i {
+            color: #D4A017;
+        }
+
+        .tl-officer-role-strip .tl-role-meta {
+            margin-left: auto;
+            color: #5a6b78;
+        }
+
+        .preview-doc-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            gap: 12px;
+        }
+
+        .preview-doc-row:last-child {
+            border-bottom: none;
+        }
+
+        .naa-choice-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 1px solid #E5E5E5;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #fff;
+        }
+
+        .naa-choice-row:has(input[type="radio"]:checked) {
+            border-color: #1a3a52;
+            background: #F4F8FB;
+            box-shadow: 0 0 0 2px rgba(26, 58, 82, 0.08);
+        }
+    </style>
+}
+
+<div class="dashboard-wrapper">
+
+    <div class="status-page-header">
+        @ViewBag.ServiceType - Ref. No: @Model.ApplicationId (@ViewBag.ApplicantDisplayName)
+    </div>
+
+    <div class="tl-stepper-bar">
+        <div class="tl-stepper">
+            @for (int i = 0; i < stages.Length; i++)
+            {
+                var stepClass = i < currentStageIndex ? "tl-step-done"
+                    : i == currentStageIndex ? "tl-step-current"
+                    : "tl-step-upcoming";
+
+                <div class="tl-step @stepClass">
+                    <div class="tl-step-circle">
+                        @if (i < currentStageIndex)
+                        {
+                            <i class="fa-solid fa-check"></i>
+                        }
+                        else
+                        {
+                            @(i + 1)
+                        }
+                    </div>
+                    <div class="tl-step-label">@stages[i]</div>
+                </div>
+                if (i < stages.Length - 1)
+                {
+                    <div class="tl-step-connector @(i < currentStageIndex ? "tl-step-connector-done" : "")"></div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="dashboard-body">
+
+        <!-- ================= Service's own application details ================= -->
+        <partial name="@detailsPartial" model="Model" />
+
+        <div class="tl-section-divider">
+            <span class="tl-section-divider-icon"><i class="fa-solid fa-angles-down"></i></span>
+        </div>
+
+        @if (isDecided)
+        {
+            <fieldset class="tl-section">
+                <legend><i class="fa-solid fa-stamp"></i> Decision Record</legend>
+                <p class="tl-note mb-2">
+                    @if (isReturned)
+                    {
+                        <text>This application was <strong>Returned to the applicant for correction</strong> at the <strong>@currentStage</strong> stage. It is read-only until the applicant edits and resubmits it.</text>
+                    }
+                    else
+                    {
+                        <text>This application is <strong>@(ViewBag.DecisionStatus ?? Model.Status)</strong> and is read-only.</text>
+                    }
+                    @if (ViewBag.AdminOverride == true)
+                    {
+                        <text>Administrators can review the full details and forwarding history below.</text>
+                    }
+                </p>
+                @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+                {
+                    <div class="preview-field" style="max-width:640px;">
+                        <span class="preview-label">@(isReturned ? "Remarks for Applicant" : "Decision Remarks")</span>
+                        <span class="preview-value">@Model.OfficerRemarks</span>
+                    </div>
+                }
+            </fieldset>
+        }
+
+        <!-- ================= Logged-in officer's own stage context ================= -->
+        @if (ViewBag.CurrentOfficer is InvestPuducherry.Models.Officer currentOfficer)
+        {
+            <div class="tl-officer-role-strip">
+                <i class="fa-solid fa-id-badge"></i>
+                <strong>Signed in as @currentOfficer.Username</strong>
+                <span>@currentOfficer.Designation@(string.IsNullOrEmpty(ViewBag.CurrentOfficerStage as string) ? "" : $" — {ViewBag.CurrentOfficerStage} stage")</span>
+                <span class="tl-role-meta">Application stage: <strong>@currentStage</strong></span>
+            </div>
+        }
+
+        <!-- ================= Shared Officer Workflow panel ================= -->
+        <partial name="_OfficerWorkflowPanel" model="Model" />
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/officer_js/officer.js" asp-append-version="true"></script>
+
+    @if (TempData["OfficerActionMessage"] != null)
+    {
+        <script>
+            showOfficerActionAlert(
+                @Html.Raw(Json.Serialize(TempData["OfficerActionType"] as string ?? "")),
+                @Html.Raw(Json.Serialize(TempData["OfficerActionMessage"]))
+            );
+        </script>
+    }
+
+    @if (isNameAvailability)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var approveForm = document.getElementById('approveForm');
+                if (!approveForm) return;
+
+                var selected = approveForm.querySelector('input[name="selectedName"]');
+                if (!selected) {
+                    selected = document.createElement('input');
+                    selected.type = 'hidden';
+                    selected.name = 'selectedName';
+                    approveForm.appendChild(selected);
+                }
+
+                function syncChoice() {
+                    var choice = document.querySelector('input[name="proposedNameChoice"]:checked');
+                    selected.value = choice ? choice.value : '';
+                    return choice;
+                }
+
+                document.querySelectorAll('input[name="proposedNameChoice"]').forEach(function (radio) {
+                    radio.addEventListener('change', syncChoice);
+                });
+                syncChoice();
+
+                // officer.js submits #approveForm via form.submit(), which skips submit
+                // listeners, so validate in the capture phase before its click handler runs.
+                document.addEventListener('click', function (e) {
+                    var btn = e.target && e.target.closest ? e.target.closest('#btnApprove') : null;
+                    if (!btn || !document.getElementById('approveForm')) return;
+                    var choice = syncChoice();
+                    if (!choice) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Select a proposed name',
+                            text: 'Please choose exactly one proposed name before approving.'
+                        });
+                    }
+                }, true);
+            });
+        </script>
+    }
+}

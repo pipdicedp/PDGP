@@ -342,6 +342,111 @@ namespace InvestPuducherry.Data
                 entity.HasIndex(e => new { e.ServiceType, e.ApplicationId }).IsUnique();
             });
 
+            // ---------------- Name Change of Society ----------------
+            modelBuilder.Entity<SocietyNameChangeRequest>(entity =>
+            {
+                entity.ToTable("SocietyNameChangeRequest");
+                entity.HasKey(e => e.RequestId);
+                entity.Property(e => e.RequestId).HasColumnName("RequestId").ValueGeneratedOnAdd();
+                entity.Property(e => e.ApplicationNo).HasColumnName("ApplicationNo").HasMaxLength(50);
+                entity.Property(e => e.SerialNo).HasColumnName("SerialNo").HasMaxLength(50);
+                entity.Property(e => e.IsNameChange).HasColumnName("IsNameChange");
+                entity.Property(e => e.IsAddressChange).HasColumnName("IsAddressChange");
+                entity.Property(e => e.IsMemberChange).HasColumnName("IsMemberChange");
+                entity.Property(e => e.IsOthers).HasColumnName("IsOthers");
+                entity.Property(e => e.FormFileName).HasColumnName("FormFileName").HasMaxLength(520);
+                entity.Property(e => e.FormFilePath).HasColumnName("FormFilePath").HasMaxLength(1000);
+                entity.Property(e => e.FormContentType).HasColumnName("FormContentType").HasMaxLength(100);
+                entity.Property(e => e.FormFileSizeKB).HasColumnName("FormFileSizeKB");
+                entity.Property(e => e.Remarks).HasColumnName("Remarks").HasMaxLength(2000);
+                entity.Property(e => e.AdminRemarks).HasColumnName("AdminRemarks").HasMaxLength(500);
+                // IWorkflowApplication.Status maps to the existing RequestStatus column.
+                entity.Property(e => e.Status).HasColumnName("RequestStatus").HasMaxLength(20);
+                entity.Property(e => e.CreatedBy).HasColumnName("CreatedBy").HasMaxLength(100);
+                entity.Property(e => e.CreatedOn).HasColumnName("CreatedOn");
+                entity.Property(e => e.ModifiedBy).HasColumnName("ModifiedBy").HasMaxLength(100);
+                entity.Property(e => e.ModifiedOn).HasColumnName("ModifiedOn");
+                entity.Property(e => e.IsActive).HasColumnName("IsActive");
+                // Shared officer workflow fields (IWorkflowApplication)
+                entity.Property(e => e.UserId).HasColumnName("UserId");
+                entity.Property(e => e.CurrentStage).HasColumnName("CurrentStage").HasMaxLength(50);
+                entity.Property(e => e.AssignedOfficerId).HasColumnName("AssignedOfficerId");
+                entity.Property(e => e.PaymentStatus).HasColumnName("PaymentStatus").HasMaxLength(20);
+                entity.Property(e => e.OfficerRemarks).HasColumnName("OfficerRemarks").HasMaxLength(1000);
+                entity.Property(e => e.ModifiedDate).HasColumnName("ModifiedDate");
+            });
+
+            // ---------------- Name Change of Firms ----------------
+            modelBuilder.Entity<FirmNameChangeRequest>(entity =>
+            {
+                entity.ToTable("FirmNameChangeRequest");
+                entity.HasKey(e => e.RequestId);
+                entity.Property(e => e.RequestId).HasColumnName("RequestId").ValueGeneratedOnAdd();
+                entity.Property(e => e.IsNameChange).HasColumnName("IsNameChange");
+                entity.Property(e => e.IsAddressChange).HasColumnName("IsAddressChange");
+                entity.Property(e => e.IsPartnership).HasColumnName("IsPartnership");
+                entity.Property(e => e.IsOthers).HasColumnName("IsOthers");
+                entity.Property(e => e.FormFileName).HasColumnName("FormFileName").HasMaxLength(520);
+                entity.Property(e => e.FormFilePath).HasColumnName("FormFilePath").HasMaxLength(1000);
+                entity.Property(e => e.FormContentType).HasColumnName("FormContentType").HasMaxLength(100);
+                entity.Property(e => e.FormFileSizeKB).HasColumnName("FormFileSizeKB");
+                entity.Property(e => e.ApplicationNo).HasColumnName("ApplicationNo").HasMaxLength(50);
+                entity.Property(e => e.ChallanNo).HasColumnName("ChallanNo").HasMaxLength(50);
+                entity.Property(e => e.ChallanDate).HasColumnName("ChallanDate");
+                entity.Property(e => e.Amount).HasColumnName("Amount").HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Remarks).HasColumnName("Remarks").HasMaxLength(2000);
+                entity.Property(e => e.AdminRemarks).HasColumnName("AdminRemarks").HasMaxLength(500);
+                // IWorkflowApplication.Status maps to the existing RequestStatus column.
+                entity.Property(e => e.Status).HasColumnName("RequestStatus").HasMaxLength(20);
+                entity.Property(e => e.CreatedBy).HasColumnName("CreatedBy").HasMaxLength(100);
+                entity.Property(e => e.CreatedOn).HasColumnName("CreatedOn");
+                entity.Property(e => e.ModifiedBy).HasColumnName("ModifiedBy").HasMaxLength(100);
+                entity.Property(e => e.ModifiedOn).HasColumnName("ModifiedOn");
+                entity.Property(e => e.IsActive).HasColumnName("IsActive");
+                // Shared officer workflow fields (IWorkflowApplication)
+                entity.Property(e => e.UserId).HasColumnName("UserId");
+                entity.Property(e => e.CurrentStage).HasColumnName("CurrentStage").HasMaxLength(50);
+                entity.Property(e => e.AssignedOfficerId).HasColumnName("AssignedOfficerId");
+                entity.Property(e => e.PaymentStatus).HasColumnName("PaymentStatus").HasMaxLength(20);
+                entity.Property(e => e.OfficerRemarks).HasColumnName("OfficerRemarks").HasMaxLength(1000);
+                entity.Property(e => e.ModifiedDate).HasColumnName("ModifiedDate");
+            });
+
+            // ---------------- Name Availability of Societies / Firms ----------------
+            // Shared columns come from NameAvailabilityBase; each concrete type gets
+            // its own table. Column names match Database/NameAvailability_Tables.sql.
+            void ConfigureNameAvailability<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> entity, string table) where T : NameAvailabilityBase
+            {
+                entity.ToTable(table);
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.ProposedName1).HasColumnName("ProposedName1");
+                entity.Property(e => e.ProposedName2).HasColumnName("ProposedName2");
+                entity.Property(e => e.ProposedName3).HasColumnName("ProposedName3");
+                entity.Property(e => e.ProposedName4).HasColumnName("ProposedName4");
+                entity.Property(e => e.ProposedName5).HasColumnName("ProposedName5");
+                entity.Property(e => e.Purpose).HasColumnName("Purpose");
+                entity.Property(e => e.ApplicantName).HasColumnName("ApplicantName");
+                entity.Property(e => e.ApplicantAddress).HasColumnName("ApplicantAddress");
+                entity.Property(e => e.MobileNo).HasColumnName("MobileNo");
+                entity.Property(e => e.Email).HasColumnName("Email");
+                entity.Property(e => e.IdentityProofPath).HasColumnName("IdentityProofPath");
+                entity.Property(e => e.SignatureProofPath).HasColumnName("SignatureProofPath");
+                entity.Property(e => e.NocPath).HasColumnName("NocPath");
+                entity.Property(e => e.Status).HasColumnName("Status").HasMaxLength(20);
+                entity.Property(e => e.ApprovedName).HasColumnName("ApprovedName").HasMaxLength(200);
+                entity.Property(e => e.AdminRemarks).HasColumnName("AdminRemarks").HasMaxLength(500);
+                entity.Property(e => e.ApprovedBy).HasColumnName("ApprovedBy").HasMaxLength(100);
+                entity.Property(e => e.ApprovedOn).HasColumnName("ApprovedOn");
+                // Workflow fields (shared officer workflow engine)
+                entity.Property(e => e.UserId).HasColumnName("UserId");
+                entity.Property(e => e.CurrentStage).HasColumnName("CurrentStage").HasMaxLength(50);
+                entity.Property(e => e.AssignedOfficerId).HasColumnName("AssignedOfficerId");
+                entity.Property(e => e.PaymentStatus).HasColumnName("PaymentStatus").HasMaxLength(20);
+                entity.Property(e => e.OfficerRemarks).HasColumnName("OfficerRemarks").HasMaxLength(1000);
+                entity.Property(e => e.ModifiedDate).HasColumnName("ModifiedDate");
+            }
+            modelBuilder.Entity<SocietyNameAvailability>(entity => ConfigureNameAvailability(entity, "SocietyNameAvailabilities"));
+            modelBuilder.Entity<FirmNameAvailability>(entity => ConfigureNameAvailability(entity, "FirmNameAvailabilities"));
         }
     }
 }

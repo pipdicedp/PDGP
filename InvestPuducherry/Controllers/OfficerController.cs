@@ -37,6 +37,8 @@ namespace InvestPuducherry.Controllers
 
         private readonly ElectricityApplicationDbContext _electricityContext;
 
+        private readonly SocietyRegistrationDbContext _societyContext;
+
         private readonly DrugsApplicationDbContext _drugsContext;
 
         private readonly ICafFormService _cafService;
@@ -53,7 +55,7 @@ namespace InvestPuducherry.Controllers
 
 
 
-        public OfficerController(ApplicationDbContext context, ITradeLicenceService service, IFileEncryptionService encryption, WaterApplicationDbContext waterContext, ElectricityApplicationDbContext electricityContext, ICafFormService cafService, ICafDepartmentProvider cafDepartments, DrugsApplicationDbContext drugsContext, ServiceApprovalDocumentService approvalDocs, OnlineApprovalLetterBuilder letters, ILogger<OfficerController> logger)
+        public OfficerController(ApplicationDbContext context, ITradeLicenceService service, IFileEncryptionService encryption, WaterApplicationDbContext waterContext, ElectricityApplicationDbContext electricityContext, ICafFormService cafService, ICafDepartmentProvider cafDepartments, DrugsApplicationDbContext drugsContext, ServiceApprovalDocumentService approvalDocs, OnlineApprovalLetterBuilder letters, ILogger<OfficerController> logger, SocietyRegistrationDbContext societyContext)
 
         {
 
@@ -78,6 +80,8 @@ namespace InvestPuducherry.Controllers
             _waterContext = waterContext;
 
             _electricityContext = electricityContext;
+
+            _societyContext = societyContext;
 
         }
 
@@ -212,6 +216,154 @@ namespace InvestPuducherry.Controllers
                 ViewUrl = Url.Action("ViewApplication", form.OfficerController, new { id = a.ApplicationId })!
 
             }).ToList();
+
+        }
+
+
+
+        // ---------------- Four name services (shared Officer Workflow Engine) ----------------
+        // Name Availability of Societies/Firms and Name Change of Society/Firms
+        // each keep their own table and ServiceType, but all four use the same
+        // 4-stage engine and the same _OfficerWorkflowPanel. Only the four
+        // Society Registration stage officers (SOCDEO / SOCMANAGER /
+        // SOCINSPECTION / SOCGM) work these queues; each sees their own stage.
+        private async Task<List<OfficerQueueItem>> BuildNameServicesQueueItemsAsync(Officer officer)
+
+        {
+
+            var items = new List<OfficerQueueItem>();
+
+
+
+            var socAvailEngine = new WorkflowEngineService<SocietyNameAvailability>(
+
+                _context, _context, NameServicesWorkflowConfig.NameAvailabilitySocietyServiceType,
+
+                NameServicesWorkflowConfig.Department, requirePaymentAtInspection: false);
+
+            var socAvailApps = await socAvailEngine.GetOfficerQueueAsync(officer.Designation, officer.OfficerId);
+
+            items.AddRange(socAvailApps.Select(a => new OfficerQueueItem
+
+            {
+
+                ApplicationId = a.ApplicationId,
+
+                ServiceType = NameServicesWorkflowConfig.NameAvailabilitySocietyServiceType,
+
+                DisplayName = a.ApplicantName,
+
+                Contact = a.MobileNo,
+
+                CurrentStage = a.CurrentStage,
+
+                Status = a.Status,
+
+                SubmittedDate = a.CreatedOn,
+
+                ViewUrl = Url.Action("ViewApplication", "NameAvailabilitySocietyOfficer", new { id = a.ApplicationId })!
+
+            }));
+
+
+
+            var firmAvailEngine = new WorkflowEngineService<FirmNameAvailability>(
+
+                _context, _context, NameServicesWorkflowConfig.NameAvailabilityFirmServiceType,
+
+                NameServicesWorkflowConfig.Department, requirePaymentAtInspection: false);
+
+            var firmAvailApps = await firmAvailEngine.GetOfficerQueueAsync(officer.Designation, officer.OfficerId);
+
+            items.AddRange(firmAvailApps.Select(a => new OfficerQueueItem
+
+            {
+
+                ApplicationId = a.ApplicationId,
+
+                ServiceType = NameServicesWorkflowConfig.NameAvailabilityFirmServiceType,
+
+                DisplayName = a.ApplicantName,
+
+                Contact = a.MobileNo,
+
+                CurrentStage = a.CurrentStage,
+
+                Status = a.Status,
+
+                SubmittedDate = a.CreatedOn,
+
+                ViewUrl = Url.Action("ViewApplication", "NameAvailabilityFirmOfficer", new { id = a.ApplicationId })!
+
+            }));
+
+
+
+            var socChangeEngine = new WorkflowEngineService<SocietyNameChangeRequest>(
+
+                _context, _context, NameServicesWorkflowConfig.NameChangeSocietyServiceType,
+
+                NameServicesWorkflowConfig.Department, requirePaymentAtInspection: false);
+
+            var socChangeApps = await socChangeEngine.GetOfficerQueueAsync(officer.Designation, officer.OfficerId);
+
+            items.AddRange(socChangeApps.Select(a => new OfficerQueueItem
+
+            {
+
+                ApplicationId = a.ApplicationId,
+
+                ServiceType = NameServicesWorkflowConfig.NameChangeSocietyServiceType,
+
+                DisplayName = a.ApplicationNo,
+
+                Contact = a.CreatedBy ?? "-",
+
+                CurrentStage = a.CurrentStage,
+
+                Status = a.Status,
+
+                SubmittedDate = a.CreatedOn,
+
+                ViewUrl = Url.Action("ViewApplication", "NameChangeSocietyOfficer", new { id = a.ApplicationId })!
+
+            }));
+
+
+
+            var firmChangeEngine = new WorkflowEngineService<FirmNameChangeRequest>(
+
+                _context, _context, NameServicesWorkflowConfig.NameChangeFirmServiceType,
+
+                NameServicesWorkflowConfig.Department, requirePaymentAtInspection: false);
+
+            var firmChangeApps = await firmChangeEngine.GetOfficerQueueAsync(officer.Designation, officer.OfficerId);
+
+            items.AddRange(firmChangeApps.Select(a => new OfficerQueueItem
+
+            {
+
+                ApplicationId = a.ApplicationId,
+
+                ServiceType = NameServicesWorkflowConfig.NameChangeFirmServiceType,
+
+                DisplayName = a.ApplicationNo,
+
+                Contact = a.CreatedBy ?? "-",
+
+                CurrentStage = a.CurrentStage,
+
+                Status = a.Status,
+
+                SubmittedDate = a.CreatedOn,
+
+                ViewUrl = Url.Action("ViewApplication", "NameChangeFirmOfficer", new { id = a.ApplicationId })!
+
+            }));
+
+
+
+            return items;
 
         }
 
@@ -352,6 +504,62 @@ namespace InvestPuducherry.Controllers
                 ViewBag.Department = officer.Department;
 
                 return View("SharedQueue", electricityItems);
+
+            }
+
+
+
+            // ---------------- Registration / Renewal of Society ----------------
+
+            // Society Registration stage officers see their own stage's queue
+
+            // plus the four name services (same Department, same 4-stage engine).
+
+            if (RegistrationWorkflowConfig.IsSocietyOfficer(officer.Department))
+
+            {
+
+                var societyEngine = new WorkflowEngineService<SocietyApplication>(_societyContext, _context, RegistrationWorkflowConfig.SocietyServiceType);
+
+                var societyApps = await societyEngine.GetOfficerQueueAsync(officer.Designation, officer.OfficerId);
+
+
+
+                var societyItems = societyApps.Select(a => new OfficerQueueItem
+
+                {
+
+                    ApplicationId = a.Id,
+
+                    ServiceType = a.ApplicationType == "Renewal" ? "Society Renewal" : "Society Registration",
+
+                    DisplayName = a.SocietyName ?? a.ApplicantName ?? "-",
+
+                    Contact = a.MobileNumber ?? "-",
+
+                    CurrentStage = a.CurrentStage,
+
+                    Status = a.Status,
+
+                    SubmittedDate = a.SubmittedDate ?? a.CreatedDate ?? DateTime.UtcNow,
+
+                    ViewUrl = Url.Action("ViewApplication", "SocietyRegistrationOfficer", new { id = a.Id })!
+
+                }).ToList();
+
+
+
+                // The four name services share this dashboard / stage queue.
+
+                societyItems.AddRange(await BuildNameServicesQueueItemsAsync(officer));
+
+
+
+                ViewBag.Designation = officer.Designation;
+
+                ViewBag.Department = officer.Department;
+
+                return View("SharedQueue", societyItems);
 
             }
 

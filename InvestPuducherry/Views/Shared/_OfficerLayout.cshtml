@@ -1,7 +1,8 @@
 ﻿@using InvestPuducherry.Helpers
 @{
     var designation = User.FindFirst("Designation")?.Value;
-    var officerMenu = OfficerMenuProvider.GetMenuForDesignation(designation);
+    var department = User.FindFirst("Department")?.Value;
+    var officerMenu = OfficerMenuProvider.GetMenuForDesignation(designation, department);
 }
 <!DOCTYPE html>
 <html lang="en">

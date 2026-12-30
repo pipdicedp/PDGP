@@ -1,0 +1,182 @@
+@model InvestPuducherry.Models.FirmNameChangeRequest
+@{
+    ViewData["Title"] = "Name Change of Firms - Details";
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+
+    var st = string.IsNullOrWhiteSpace(Model.Status) || Model.Status == "Pending" ? "Submitted" : Model.Status;
+    var statusClass = st switch
+    {
+        "Draft" => "myapps-status-draft",
+        "Submitted" => string.IsNullOrEmpty(Model.CurrentStage) || Model.CurrentStage == "Initial Scrutiny" ? "myapps-status-submitted" : "myapps-status-review",
+        "ReturnedToApplicant" => "myapps-status-rejected",
+        "Approved" => "myapps-status-approved",
+        "Rejected" => "myapps-status-rejected",
+        _ => "myapps-status-submitted"
+    };
+    var statusText = st switch
+    {
+        "Submitted" => string.IsNullOrEmpty(Model.CurrentStage) || Model.CurrentStage == "Initial Scrutiny" ? "Submitted" : $"In Progress — {Model.CurrentStage}",
+        "ReturnedToApplicant" => "Returned for Correction",
+        _ => st
+    };
+
+    ViewBag.SubmittedOn = (DateTime?)Model.CreatedOn;
+    ViewBag.CurrentStage = Model.CurrentStage;
+    ViewBag.Payment = null;
+    if (ViewBag.History == null)
+    {
+        ViewBag.History = new List<InvestPuducherry.Models.WorkflowHistory>();
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reg_css/registration.css" asp-append-version="true" />
+    <style>
+        .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 28px;}
+        .preview-field{padding-bottom:10px;border-bottom:1px solid #eee;}
+        .preview-label{display:block;font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;color:#8a92a3;margin-bottom:3px;}
+        .preview-value{display:block;font-size:0.92rem;color:#1a3a52;font-weight:600;word-break:break-word;}
+        .preview-doc-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:12px;}
+        .preview-doc-row:last-child{border-bottom:none;}
+        @@media print { .tl-actions, .reg-no-print { display:none !important; } }
+    </style>
+}
+
+<div class="tl-container reg-container">
+
+    <div class="tl-header">
+        <h2>NAME CHANGE OF FIRMS</h2>
+        <h3>Application Details &amp; Status Tracking</h3>
+        <p class="mb-0">Ref. No: @Model.RequestId</p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="reg-notice reg-notice-error">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="reg-notice reg-notice-success">@TempData["Success"]</div>
+    }
+
+    <div class="reg-status-bar">
+        <div>
+            <strong>Ref. No:</strong> @Model.RequestId
+        </div>
+        <span class="myapps-status-badge @statusClass">@statusText</span>
+        <span class="reg-hint mb-0">Submitted on @Model.CreatedOn.ToString("dd-MM-yyyy")</span>
+    </div>
+
+    @if (st == "ReturnedToApplicant")
+    {
+        <div class="reg-notice reg-notice-warn">
+            <strong>Returned for Correction.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+            {
+                <div class="mt-1">Officer's remarks: @Model.OfficerRemarks</div>
+            }
+            <div class="mt-2">
+                <a class="btn btn-sm btn-primary" asp-controller="FirmNameChange" asp-action="Edit" asp-route-id="@Model.RequestId">Correct &amp; Resubmit</a>
+            </div>
+        </div>
+    }
+    else if (st == "Approved")
+    {
+        <div class="reg-notice reg-notice-success">
+            <strong>Application Approved.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+            {
+                <div class="mt-1">Remarks: @Model.AdminRemarks</div>
+            }
+        </div>
+    }
+    else if (st == "Rejected")
+    {
+        <div class="reg-notice reg-notice-error">
+            <strong>Application Rejected.</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+            {
+                <div class="mt-1">Remarks: @Model.OfficerRemarks</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+            {
+                <div class="mt-1">Admin Remarks: @Model.AdminRemarks</div>
+            }
+        </div>
+    }
+
+    <partial name="_RegistrationProgress" model="(InvestPuducherry.Models.IWorkflowApplication)Model" />
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-file-lines"></i> Application Details</legend>
+        <div class="preview-grid">
+            <div class="preview-field"><span class="preview-label">Application No.</span><span class="preview-value">@Model.ApplicationNo</span></div>
+            <div class="preview-field"><span class="preview-label">Requested Change For</span><span class="preview-value">@Model.RequestedChangeFor</span></div>
+            <div class="preview-field"><span class="preview-label">Remarks</span><span class="preview-value">@(string.IsNullOrWhiteSpace(Model.Remarks) ? "—" : Model.Remarks)</span></div>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-receipt"></i> Challan Details</legend>
+        <div class="preview-grid">
+            <div class="preview-field"><span class="preview-label">Challan No.</span><span class="preview-value">@Model.ChallanNo</span></div>
+            <div class="preview-field"><span class="preview-label">Challan Date</span><span class="preview-value">@(Model.ChallanDate.HasValue ? Model.ChallanDate.Value.ToString("dd-MM-yyyy") : "—")</span></div>
+            <div class="preview-field"><span class="preview-label">Amount</span><span class="preview-value">@(Model.Amount.HasValue ? "Rs. " + Model.Amount.Value.ToString("N2") : "—")</span></div>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl-section">
+        <legend><i class="fa-solid fa-paperclip"></i> Change Request Form (FORM II)</legend>
+        <div class="preview-doc-row">
+            <span>
+                @if (!string.IsNullOrWhiteSpace(Model.FormFileName))
+                {
+                    @Model.FormFileName
+                }
+                else
+                {
+                    <text>Change Request Form (FORM II)</text>
+                }
+                @if (Model.FormFileSizeKB.HasValue)
+                {
+                    <text>(@Model.FormFileSizeKB KB)</text>
+                }
+            </span>
+            @if (!string.IsNullOrWhiteSpace(Model.FormFilePath))
+            {
+                <a class="btn btn-sm btn-primary" href="@Url.Content(Model.FormFilePath.StartsWith("~") || Model.FormFilePath.StartsWith("/") ? Model.FormFilePath : "~/" + Model.FormFilePath)" target="_blank">View</a>
+            }
+            else
+            {
+                <span class="reg-hint">Not uploaded</span>
+            }
+        </div>
+    </fieldset>
+
+    @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks) || !string.IsNullOrWhiteSpace(Model.AdminRemarks))
+    {
+        <fieldset class="tl-section">
+            <legend><i class="fa-solid fa-stamp"></i> Remarks</legend>
+            <div class="preview-grid">
+                @if (!string.IsNullOrWhiteSpace(Model.OfficerRemarks))
+                {
+                    <div class="preview-field"><span class="preview-label">Officer Remarks</span><span class="preview-value">@Model.OfficerRemarks</span></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AdminRemarks))
+                {
+                    <div class="preview-field"><span class="preview-label">Admin Remarks</span><span class="preview-value">@Model.AdminRemarks</span></div>
+                }
+            </div>
+        </fieldset>
+    }
+
+    <div class="tl-actions reg-actions">
+        <a class="btn btn-secondary" asp-controller="FirmNameChange" asp-action="Index">Back</a>
+        @if (st == "ReturnedToApplicant")
+        {
+            <a class="btn btn-primary" asp-controller="FirmNameChange" asp-action="Edit" asp-route-id="@Model.RequestId">Correct &amp; Resubmit</a>
+        }
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Print</button>
+    </div>
+</div>

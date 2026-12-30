@@ -1,0 +1,178 @@
+@model IEnumerable<InvestPuducherry.Models.SocietyNameChangeRequest>
+@{
+    Layout = "~/Views/Shared/_OfficerLayout.cshtml";
+    ViewData["Title"] = "Name Change of Society";
+
+    var statusFilter = (ViewData["StatusFilter"] as string) ?? "Submitted";
+    var rows = Model?.ToList() ?? new List<InvestPuducherry.Models.SocietyNameChangeRequest>();
+
+    int total = ViewBag.Total ?? 0;
+    int pending = ViewBag.Pending ?? 0;
+    int returned = ViewBag.Returned ?? 0;
+    int approved = ViewBag.Approved ?? 0;
+    int rejected = ViewBag.Rejected ?? 0;
+
+    Func<string, string> tabClass = s =>
+        string.Equals(statusFilter, s, StringComparison.OrdinalIgnoreCase) ? "queue-tab active" : "queue-tab";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/tl_css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/officer_css/officer.css" asp-append-version="true" />
+    <style>
+        .queue-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .queue-tab { display: inline-block; padding: 8px 16px; border: 1px solid #d5dee6; border-bottom: 3px solid transparent; border-radius: 6px; background: #fff; color: #1a3a52; font-size: 0.86rem; font-weight: 600; text-decoration: none; }
+        .queue-tab:hover { background: #f2f6fa; color: #1a3a52; text-decoration: none; }
+        .queue-tab.active { background: #1a3a52; border-color: #1a3a52; border-bottom-color: #D4A017; color: #fff; font-weight: 700; }
+        .queue-tab.active:hover { background: #1a3a52; color: #fff; }
+        .queue-doc-link { color: #1D4E89; font-weight: 600; text-decoration: none; white-space: nowrap; }
+        .queue-doc-link:hover { text-decoration: underline; }
+    </style>
+}
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-body">
+
+        <div class="dashboard-banner">
+            <div class="dashboard-banner-text">
+                <span class="dashboard-banner-icon">🗃️</span>
+                <div>
+                    <h3>Name Change of Society</h3>
+                    <p>Open any request to check the uploaded Change Request Form in the shared 4-stage Officer Workflow panel.</p>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <p class="tl-note p-3 rounded mb-3" style="color:#1D6E3E; font-weight:600; background:#DCF3E4; border-left:4px solid #1D6E3E;">@TempData["Success"]</p>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <p class="tl-note p-3 rounded mb-3" style="color:#B3261E; font-weight:600; background:#fdeceb; border-left:4px solid #B3261E;">@TempData["Error"]</p>
+        }
+
+        <div class="status-stats">
+            <div class="stat-card stat-card-submitted"><div class="stat-label">Pending</div><div class="stat-value">@pending</div></div>
+            <div class="stat-card stat-card-progress"><div class="stat-label">Returned</div><div class="stat-value">@returned</div></div>
+            <div class="stat-card stat-card-approved"><div class="stat-label">Approved</div><div class="stat-value">@approved</div></div>
+            <div class="stat-card stat-card-rejected"><div class="stat-label">Rejected</div><div class="stat-value">@rejected</div></div>
+            <div class="stat-card stat-card-draft"><div class="stat-label">Total</div><div class="stat-value">@total</div></div>
+        </div>
+
+        <div class="queue-tabs">
+            <a asp-action="Society" asp-route-status="Submitted" class="@tabClass("Submitted")">Pending (@pending)</a>
+            <a asp-action="Society" asp-route-status="ReturnedToApplicant" class="@tabClass("ReturnedToApplicant")">Returned (@returned)</a>
+            <a asp-action="Society" asp-route-status="Approved" class="@tabClass("Approved")">Approved (@approved)</a>
+            <a asp-action="Society" asp-route-status="Rejected" class="@tabClass("Rejected")">Rejected (@rejected)</a>
+            <a asp-action="Society" asp-route-status="All" class="@tabClass("All")">All (@total)</a>
+        </div>
+
+        <div class="status-controls-card">
+            <div class="status-table-controls">
+                <div class="status-show-entries">
+                    Show
+                    <select id="statusPageSize">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    entries
+                </div>
+                <div class="status-search">
+                    Search: <input type="text" id="statusSearchBox" placeholder="Search applications..." />
+                </div>
+            </div>
+
+            @if (rows.Count == 0)
+            {
+                <p class="tl-note">No society name change requests @(string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase) ? "found" : "with status \"" + statusFilter + "\"").</p>
+            }
+            else
+            {
+                <div class="status-table-scroll">
+                    <table class="status-apps-table" id="statusTable">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Ref. No</th>
+                                <th>Application No.</th>
+                                <th>Serial No.</th>
+                                <th>Requested Change For</th>
+                                <th>Change Request Form</th>
+                                <th>Applicant Remarks</th>
+                                <th>Submitted By</th>
+                                <th>Submitted On</th>
+                                <th>Current Stage</th>
+                                <th>Status</th>
+                                <th>Admin Remarks</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var i = 1; }
+                            @foreach (var row in rows)
+                            {
+                                var st = string.IsNullOrWhiteSpace(row.RequestStatus) || row.RequestStatus == "Pending" ? "Submitted" : row.RequestStatus;
+                                var badgeClass = st switch
+                                {
+                                    "Draft" => "myapps-status-draft",
+                                    "Submitted" => "myapps-status-submitted",
+                                    "Approved" => "myapps-status-approved",
+                                    "Rejected" => "myapps-status-rejected",
+                                    "ReturnedToApplicant" => "myapps-status-rejected",
+                                    _ => "myapps-status-submitted"
+                                };
+                                var badgeText = st == "ReturnedToApplicant" ? "Returned for Correction" : st;
+                                <tr>
+                                    <td>@i</td>
+                                    <td>@row.RequestId</td>
+                                    <td>@row.ApplicationNo</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.SerialNo) ? "-" : row.SerialNo)</td>
+                                    <td>@row.RequestedChangeFor</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(row.FormFilePath))
+                                        {
+                                            var label = string.IsNullOrWhiteSpace(row.FormFileName) ? "View Form" : row.FormFileName;
+                                            <a class="queue-doc-link" href="@Url.Content(row.FormFilePath.StartsWith("~") || row.FormFilePath.StartsWith("/") ? row.FormFilePath : "~/" + row.FormFilePath)" target="_blank">@label</a>
+                                            @if (row.FormFileSizeKB.HasValue && row.FormFileSizeKB.Value > 0)
+                                            {
+                                                <span style="color:#777; font-size:12px;"> (@(row.FormFileSizeKB.Value) KB)</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.Remarks) ? "-" : row.Remarks)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.CreatedBy) ? "-" : row.CreatedBy)</td>
+                                    <td style="white-space:nowrap;">@row.CreatedOn.ToString("dd-MM-yyyy HH:mm")</td>
+                                    <td style="white-space:nowrap;">@row.CurrentStage</td>
+                                    <td><span class="myapps-status-badge @badgeClass">@badgeText</span></td>
+                                    <td>@(string.IsNullOrWhiteSpace(row.AdminRemarks) ? "-" : row.AdminRemarks)</td>
+                                    <td>
+                                        <a class="myapps-btn @(st == "Submitted" ? "" : "myapps-btn-view")" asp-controller="NameChangeSocietyOfficer" asp-action="ViewApplication" asp-route-id="@row.RequestId">
+                                            @(st == "Submitted" ? "Review" : "View")
+                                        </a>
+                                    </td>
+                                </tr>
+                                i++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:center;">
+            <a asp-action="Index" class="btn btn-secondary">Back to Admin Home</a>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/tl_js/tl_status.js" asp-append-version="true"></script>
+}
